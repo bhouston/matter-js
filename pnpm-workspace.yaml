@@ -8,3 +8,8 @@ trustPolicyExclude:
 allowBuilds:
   '@parcel/watcher': false
   unrs-resolver: false
+minimumReleaseAgeExclude:
+  - '@verifyscript/core@0.0.24'
+  - '@verifyscript/ir@0.0.24'
+  - verifyscript@0.0.24
+  - yargs-file-commands@2.1.2

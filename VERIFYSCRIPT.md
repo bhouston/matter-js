@@ -3,26 +3,7 @@
 This branch adds [VerifyScript](https://verifyscript.org) contracts to the arithmetic, geometry and state changes of Matter.js.
 
 ```sh
-npx verifyscript@0.0.22 check --isolated \
-  src/body/Body.js \
-  src/collision/Collision.js \
-  src/collision/Detector.js \
-  src/collision/Grid.js \
-  src/collision/Pair.js \
-  src/collision/Resolver.js \
-  src/constraint/Constraint.js \
-  src/core/Common.js \
-  src/core/Engine.js \
-  src/core/Mouse.js \
-  src/core/Plugin.js \
-  src/core/Runner.js \
-  src/core/Sleeping.js \
-  src/factory/Bodies.js \
-  src/geometry/Axes.js \
-  src/geometry/Bounds.js \
-  src/geometry/Vector.js \
-  src/geometry/Vertices.js \
-  src/render/Render.js
+pnpm verify
 ```
 
 The check verifies 76 functions with no diagnostics. It takes several minutes.

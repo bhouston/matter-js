@@ -51,9 +51,12 @@
     "poly-decomp": "^0.3.0",
     "rollup": "^4.63.4",
     "rollup-plugin-livereload": "^2.0.5",
-    "rollup-plugin-serve": "^3.0.0"
+    "rollup-plugin-serve": "^3.0.0",
+    "verifyscript": "0.0.24"
   },
   "scripts": {
+    "vsc": "vsc",
+    "verify": "vsc",
     "start": "pnpm run serve",
     "dev": "pnpm run serve",
     "serve": "rollup -w -c rollup.config.demo.mjs",
