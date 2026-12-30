@@ -585,8 +585,8 @@ module.exports = Common;
  * @method isFunction
  * @param {unknown} obj
  * @return {boolean} True if the object is a function, otherwise false
- * @ensures implies(result, obj !== null && obj !== undefined)
- * @ensures implies(typeof obj === 'number' || typeof obj === 'string' || typeof obj === 'boolean', !result)
+ * @ensures implies(typeof obj === 'function', result)
+ * @ensures implies(result, typeof obj !== 'object' && obj !== null && obj !== undefined)
  */
 function commonIsFunction(obj) {
     return typeof obj === "function";
