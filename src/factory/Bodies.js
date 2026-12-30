@@ -363,6 +363,9 @@ var Vector = require('../geometry/Vector');
  * Returns the number of sides, or one more if it is odd.
  * @param {int} sides
  * @return {int}
+ * @requires 0 <= sides && sides <= 1e9
+ * @ensures result % 2 === 0
+ * @ensures result === sides || result === sides + 1
  */
 function bodiesEvenSides(sides) {
     if (sides % 2 === 1)

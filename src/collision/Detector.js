@@ -185,6 +185,9 @@ var Collision = require('./Collision');
  * @param {{group: number, mask: number, category: number}} filterA
  * @param {{group: number, mask: number, category: number}} filterB
  * @return {boolean} `true` if collision can occur
+ * @ensures implies(filterA.group === filterB.group && filterA.group > 0, result)
+ * @ensures implies(filterA.group === filterB.group && filterA.group < 0, !result)
+ * @ensures implies(filterA.group !== filterB.group || filterA.group === 0, result === ((filterB.mask & filterA.category) !== 0 && (filterA.mask & filterB.category) !== 0))
  */
 function detectorCanCollide(filterA, filterB) {
     if (filterA.group === filterB.group && filterA.group !== 0)
@@ -201,6 +204,10 @@ function detectorCanCollide(filterA, filterB) {
  * @param {{bounds: {min: {x: number}}}} bodyA
  * @param {{bounds: {min: {x: number}}}} bodyB
  * @return {number} The signed delta used for sorting
+ * @requires Number.isFinite(bodyA.bounds.min.x) && Number.isFinite(bodyB.bounds.min.x)
+ * @ensures !Number.isNaN(result)
+ * @ensures implies(bodyA.bounds.min.x === bodyB.bounds.min.x, result === 0)
+ * @ensures implies(bodyA.bounds.min.x < bodyB.bounds.min.x, result < 0)
  */
 function detectorCompareBoundsX(bodyA, bodyB) {
     return bodyA.bounds.min.x - bodyB.bounds.min.x;

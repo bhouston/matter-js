@@ -4,6 +4,8 @@
 * @class Resolver
 */
 
+/** @import { ContactShape } from '../../test/VerifyScriptTypes.js' */
+
 var Resolver = {};
 
 module.exports = Resolver;
@@ -364,6 +366,11 @@ var Bounds = require('../geometry/Bounds');
  * @param {ContactShape} contact
  * @param {number} normalImpulse
  * @return {number} The impulse that remains to be applied
+ * @requires Number.isFinite(contact.normalImpulse) && Number.isFinite(normalImpulse)
+ * @ensures contact.normalImpulse <= 0
+ * @ensures implies(old(contact.normalImpulse) + normalImpulse <= 0, contact.normalImpulse === old(contact.normalImpulse) + normalImpulse)
+ * @ensures Object.is(result, contact.normalImpulse - old(contact.normalImpulse))
+ * @ensures Object.is(contact.tangentImpulse, old(contact.tangentImpulse))
  */
 function resolverAccumulateNormal(contact, normalImpulse) {
     var contactNormalImpulse = contact.normalImpulse;
@@ -378,6 +385,11 @@ function resolverAccumulateNormal(contact, normalImpulse) {
  * @param {number} tangentImpulse
  * @param {number} maxFriction
  * @return {number} The impulse that remains to be applied
+ * @requires Number.isFinite(contact.tangentImpulse) && Number.isFinite(tangentImpulse) && maxFriction >= 0
+ * @ensures -maxFriction <= contact.tangentImpulse && contact.tangentImpulse <= maxFriction
+ * @ensures implies(Math.abs(old(contact.tangentImpulse) + tangentImpulse) <= maxFriction, contact.tangentImpulse === old(contact.tangentImpulse) + tangentImpulse)
+ * @ensures Object.is(result, contact.tangentImpulse - old(contact.tangentImpulse))
+ * @ensures Object.is(contact.normalImpulse, old(contact.normalImpulse))
  */
 function resolverAccumulateTangent(contact, tangentImpulse, maxFriction) {
     var contactTangentImpulse = contact.tangentImpulse;

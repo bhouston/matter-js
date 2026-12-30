@@ -4,6 +4,8 @@
 * @class Mouse
 */
 
+/** @import { Vec, MouseShape } from '../../test/VerifyScriptTypes.js' */
+
 var Mouse = {};
 
 module.exports = Mouse;
@@ -184,6 +186,11 @@ var Common = require('../core/Common');
  * @param {MouseShape} mouse
  * @param {Vec} offset
  * @return {void}
+ * @requires mouse.absolute !== mouse.position && mouse.absolute !== mouse.offset && mouse.absolute !== mouse.scale && mouse.position !== mouse.offset && mouse.position !== mouse.scale && mouse.offset !== mouse.scale
+ * @ensures Object.is(mouse.offset.x, old(offset.x)) && Object.is(mouse.offset.y, old(offset.y))
+ * @ensures Object.is(mouse.position.x, mouse.absolute.x * mouse.scale.x + mouse.offset.x)
+ * @ensures Object.is(mouse.position.y, mouse.absolute.y * mouse.scale.y + mouse.offset.y)
+ * @ensures Object.is(mouse.scale.x, old(mouse.scale.x)) && Object.is(mouse.absolute.x, old(mouse.absolute.x))
  */
 function mouseSetOffset(mouse, offset) {
     mouse.offset.x = offset.x;
@@ -198,6 +205,11 @@ function mouseSetOffset(mouse, offset) {
  * @param {MouseShape} mouse
  * @param {Vec} scale
  * @return {void}
+ * @requires mouse.absolute !== mouse.position && mouse.absolute !== mouse.offset && mouse.absolute !== mouse.scale && mouse.position !== mouse.offset && mouse.position !== mouse.scale && mouse.offset !== mouse.scale
+ * @ensures Object.is(mouse.scale.x, old(scale.x)) && Object.is(mouse.scale.y, old(scale.y))
+ * @ensures Object.is(mouse.position.x, mouse.absolute.x * mouse.scale.x + mouse.offset.x)
+ * @ensures Object.is(mouse.position.y, mouse.absolute.y * mouse.scale.y + mouse.offset.y)
+ * @ensures Object.is(mouse.offset.x, old(mouse.offset.x)) && Object.is(mouse.absolute.x, old(mouse.absolute.x))
  */
 function mouseSetScale(mouse, scale) {
     mouse.scale.x = scale.x;

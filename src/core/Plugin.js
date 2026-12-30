@@ -325,6 +325,7 @@ var Common = require('./Common');
  * @param {{used: readonly string[]}} module {} The module.
  * @param {string} name {string} The plugin name.
  * @return {boolean} `true` if a plugin with the given `name` been installed on `module`, otherwise `false`.
+ * @ensures result === module.used.some((used) => used === name)
  */
 function pluginIsUsed(module, name) {
     return module.used.indexOf(name) > -1;
@@ -334,6 +335,10 @@ function pluginIsUsed(module, name) {
  * Returns the name and the version of a plugin, separated by an at sign.
  * @param {{name?: string, version?: string, range?: string}} plugin
  * @return {string}
+ * @ensures implies(!plugin.name, result.startsWith('anonymous'))
+ * @ensures implies(plugin.name !== undefined && plugin.name !== '', result.startsWith(plugin.name ?? ''))
+ * @ensures implies(plugin.version !== undefined && plugin.version !== '', result.endsWith(plugin.version ?? ''))
+ * @ensures implies(!plugin.version && !plugin.range, result.endsWith('0.0.0'))
  */
 function pluginDescribe(plugin) {
     return (plugin.name || 'anonymous') + '@' + (plugin.version || plugin.range || '0.0.0');
@@ -345,6 +350,10 @@ function pluginDescribe(plugin) {
  * @param {int} minor
  * @param {int} patch
  * @return {number}
+ * @requires 0 <= major && major <= 9999
+ * @requires 0 <= minor && minor <= 9999
+ * @requires 0 <= patch && patch <= 9999
+ * @ensures Object.is(result, patch + (minor * 1e4 + major * 1e8))
  */
 function pluginVersionNumber(major, minor, patch) {
     return major * 1e8 + minor * 1e4 + patch;
@@ -355,6 +364,12 @@ function pluginVersionNumber(major, minor, patch) {
  * @param {{major: number, minor: number, patch: number, number: number}} v
  * @param {{operator: string, major: number, minor: number, patch: number, number: number}} r
  * @return {boolean}
+ * @requires r.major >= 0 && v.major >= 0
+ * @requires r.operator !== '^' || r.major > 0 || v.major === 0
+ * @ensures implies(r.operator === '>', result === (v.number > r.number))
+ * @ensures implies(r.operator === '>=', result === (v.number >= r.number))
+ * @ensures implies(r.operator === '~' && result, v.major === r.major && v.minor === r.minor && v.patch >= r.patch)
+ * @ensures implies(r.operator === '^' && result, v.major === r.major)
  */
 function pluginSatisfiesRange(v, r) {
     if (r.operator === '>') {

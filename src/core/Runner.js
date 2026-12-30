@@ -442,11 +442,14 @@ var Common = require('./Common');
  * @private
  * @param {readonly number[]} values
  * @return {number} the mean of given values.
+ * @ensures implies(values.length === 0, result === 0)
+ * @ensures implies(values.length === 1 && 0 < values[0] && values[0] <= 1e9, Object.is(result, (0 + values[0]) / values.length))
  */
 function runnerMean(values) {
     var sum = 0,
         valuesLength = values.length;
 
+    /** @invariant 0 <= i && i <= values.length && implies(i === 0, Object.is(sum, 0)) && implies(i === 1, Object.is(sum, 0 + values[0])) */
     for (var i = 0; i < valuesLength; i += 1) {
         sum += values[i];
     }
@@ -458,6 +461,8 @@ function runnerMean(values) {
  * Returns the whole number of frames per second that is nearest to a frame delta in milliseconds.
  * @param {number} frameDelta
  * @return {number}
+ * @requires 1 <= frameDelta && frameDelta <= 2000
+ * @ensures Number.isInteger(result) && result >= 1
  */
 function runnerSnapFrequency(frameDelta) {
     return Math.round(1000 / frameDelta);

@@ -585,6 +585,8 @@ module.exports = Common;
  * @method isFunction
  * @param {unknown} obj
  * @return {boolean} True if the object is a function, otherwise false
+ * @ensures implies(result, obj !== null && obj !== undefined)
+ * @ensures implies(typeof obj === 'number' || typeof obj === 'string' || typeof obj === 'boolean', !result)
  */
 function commonIsFunction(obj) {
     return typeof obj === "function";
@@ -597,6 +599,12 @@ function commonIsFunction(obj) {
  * @param {number} min
  * @param {number} max
  * @return {number} The value clamped between min and max inclusive
+ * @requires min <= max
+ * @requires !Number.isNaN(value)
+ * @ensures min <= result && result <= max
+ * @ensures implies(min <= value && value <= max, Object.is(result, value))
+ * @ensures implies(value < min, Object.is(result, min))
+ * @ensures implies(value > max, Object.is(result, max))
  */
 function commonClamp(value, min, max) {
     if (value < min)
@@ -611,6 +619,9 @@ function commonClamp(value, min, max) {
  * @method sign
  * @param {number} value
  * @return {number} -1 if negative, +1 if 0 or positive
+ * @ensures implies(value < 0, result === -1)
+ * @ensures implies(value >= 0, result === 1)
+ * @ensures result === 1 || result === -1
  */
 function commonSign(value) {
     return value < 0 ? -1 : 1;
@@ -622,6 +633,9 @@ function commonSign(value) {
  * @param {number} [max]
  * @return {number} A random number between min and max inclusive
  * @param {number} value
+ * @requires 0 <= value && value <= 1
+ * @ensures implies(min === undefined && max === undefined, 0 <= result && result <= 1)
+ * @ensures Object.is(result, (min ?? 0) + ((max ?? 1) - (min ?? 0)) * value)
  */
 function commonRandom(value, min, max) {
     var from = (typeof min !== "undefined") ? min : 0,
@@ -633,6 +647,9 @@ function commonRandom(value, min, max) {
  * Returns the next state of the seeded random generator.
  * @param {int} seed
  * @return {int} An integer from 0 to 233279
+ * @requires 0 <= seed && seed < 233280
+ * @ensures 0 <= result && result < 233280
+ * @ensures result !== seed || (seed * 9300 + 49297) % 233280 === 0
  */
 function commonNextSeed(seed) {
     return (seed * 9301 + 49297) % 233280;

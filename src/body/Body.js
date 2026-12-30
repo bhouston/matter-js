@@ -7,6 +7,8 @@
 * @class Body
 */
 
+/** @import { Vec, BodyShape } from '../../test/VerifyScriptTypes.js' */
+
 var Body = {};
 
 module.exports = Body;
@@ -1400,6 +1402,13 @@ var Axes = require('../geometry/Axes');
  * @param {BodyShape} body
  * @param {number} mass
  * @return {void}
+ * @requires Number.isFinite(mass) && mass > 0
+ * @requires Number.isFinite(body.mass) && body.mass > 0
+ * @ensures body.mass === mass
+ * @ensures Object.is(body.inverseMass, 1 / mass)
+ * @ensures Object.is(body.density, mass / old(body.area))
+ * @ensures Object.is(body.inverseInertia, 1 / body.inertia)
+ * @ensures Object.is(body.inertia, (mass / 6) * (old(body.inertia) / (old(body.mass) / 6)))
  */
 function bodySetMass(body, mass) {
     var moment = body.inertia / (body.mass / 6);
@@ -1418,6 +1427,10 @@ function bodySetMass(body, mass) {
  * @param {BodyShape} body
  * @param {number} inertia
  * @return {void}
+ * @ensures Object.is(body.inertia, inertia)
+ * @ensures Object.is(body.inverseInertia, 1 / inertia)
+ * @ensures implies(inertia === Infinity, body.inverseInertia === 0)
+ * @ensures Object.is(body.mass, old(body.mass))
  */
 function bodySetInertia(body, inertia) {
     body.inertia = inertia;
@@ -1435,6 +1448,12 @@ function bodySetInertia(body, inertia) {
  * @param {Vec} centre
  * @param {boolean} relative
  * @return {void}
+ * @requires body.position !== body.positionPrev
+ * @requires centre !== body.positionPrev
+ * @ensures Object.is(body.position.x, relative ? old(body.position.x) + old(centre.x) : old(centre.x))
+ * @ensures Object.is(body.position.y, relative ? old(body.position.y) + old(centre.y) : old(centre.y))
+ * @ensures Object.is(body.positionPrev.x, relative ? old(body.positionPrev.x) + old(centre.x) : old(centre.x) - (old(body.position.x) - old(body.positionPrev.x)))
+ * @ensures Object.is(body.positionPrev.y, relative ? old(body.positionPrev.y) + old(centre.y) : old(centre.y) - (old(body.position.y) - old(body.positionPrev.y)))
  */
 function bodySetCentre(body, centre, relative) {
     if (!relative) {
@@ -1456,6 +1475,14 @@ function bodySetCentre(body, centre, relative) {
  * @param {Vec} velocity
  * @param {number} timeScale
  * @return {void}
+ * @requires body.position !== body.positionPrev
+ * @requires body.velocity !== body.position && body.velocity !== body.positionPrev
+ * @requires velocity !== body.positionPrev
+ * @ensures Object.is(body.position.x, old(body.position.x)) && Object.is(body.position.y, old(body.position.y))
+ * @ensures Object.is(body.positionPrev.x, body.position.x - old(velocity.x) * timeScale)
+ * @ensures Object.is(body.positionPrev.y, body.position.y - old(velocity.y) * timeScale)
+ * @ensures Object.is(body.velocity.x, (body.position.x - body.positionPrev.x) / timeScale)
+ * @ensures Object.is(body.velocity.y, (body.position.y - body.positionPrev.y) / timeScale)
  */
 function bodySetVelocity(body, velocity, timeScale) {
     body.positionPrev.x = body.position.x - velocity.x * timeScale;
@@ -1469,6 +1496,9 @@ function bodySetVelocity(body, velocity, timeScale) {
  * @param {{deltaTime: number, position: {x: number, y: number}, positionPrev: {x: number, y: number}}} body
  * @return {{x: number, y: number}} velocity
  * @param {number} baseDelta
+ * @requires baseDelta > 0 && Number.isFinite(baseDelta) && body.deltaTime > 0
+ * @ensures Object.is(result.x, (baseDelta / body.deltaTime) * (body.position.x - body.positionPrev.x))
+ * @ensures Object.is(result.y, (baseDelta / body.deltaTime) * (body.position.y - body.positionPrev.y))
  */
 function bodyGetVelocity(body, baseDelta) {
     var timeScale = baseDelta / body.deltaTime;
@@ -1485,6 +1515,10 @@ function bodyGetVelocity(body, baseDelta) {
  * @param {number} velocity
  * @param {number} timeScale
  * @return {void}
+ * @ensures Object.is(body.angle, old(body.angle))
+ * @ensures Object.is(body.anglePrev, body.angle - velocity * timeScale)
+ * @ensures Object.is(body.angularVelocity, (body.angle - body.anglePrev) / timeScale)
+ * @ensures Object.is(body.angularSpeed, Math.abs(body.angularVelocity))
  */
 function bodySetAngularVelocity(body, velocity, timeScale) {
     body.anglePrev = body.angle - velocity * timeScale;
@@ -1497,6 +1531,9 @@ function bodySetAngularVelocity(body, velocity, timeScale) {
  * @param {{deltaTime: number, angle: number, anglePrev: number}} body
  * @return {number} angular velocity
  * @param {number} baseDelta
+ * @requires body.deltaTime > 0 && baseDelta > 0
+ * @requires Number.isFinite(baseDelta)
+ * @ensures Object.is(result, baseDelta * (body.angle - body.anglePrev) / body.deltaTime)
  */
 function bodyGetAngularVelocity(body, baseDelta) {
     return (body.angle - body.anglePrev) * baseDelta / body.deltaTime;
@@ -1507,6 +1544,10 @@ function bodyGetAngularVelocity(body, baseDelta) {
  * @param {{deltaTime: number, angle: number, anglePrev: number}} body
  * @return {number} angular speed
  * @param {number} baseDelta
+ * @requires body.deltaTime > 0 && baseDelta > 0
+ * @requires Number.isFinite(baseDelta)
+ * @ensures Object.is(result, Math.abs(baseDelta * (body.angle - body.anglePrev) / body.deltaTime))
+ * @ensures result >= 0 || Number.isNaN(result)
  */
 function bodyGetAngularSpeed(body, baseDelta) {
     return Math.abs(bodyGetAngularVelocity(body, baseDelta));
@@ -1517,6 +1558,11 @@ function bodyGetAngularSpeed(body, baseDelta) {
  * @param {BodyShape} body
  * @param {number} timeScale
  * @return {void}
+ * @requires body.velocity !== body.position && body.velocity !== body.positionPrev
+ * @ensures Object.is(body.velocity.x, timeScale * (body.position.x - body.positionPrev.x))
+ * @ensures Object.is(body.velocity.y, timeScale * (body.position.y - body.positionPrev.y))
+ * @ensures Object.is(body.angularVelocity, timeScale * (body.angle - body.anglePrev))
+ * @ensures Object.is(body.angularSpeed, Math.abs(body.angularVelocity))
  */
 function bodyUpdateVelocities(body, timeScale) {
     var bodyVelocity = body.velocity;
@@ -1547,6 +1593,9 @@ function bodyUpdateVelocities(body, timeScale) {
  * @param {Vec} position The force origin in world-space. Pass `body.position` to avoid angular torque.
  * @param {Vec} force
  * @return {void}
+ * @requires force !== body.force
+ * @ensures Object.is(body.force.x, old(body.force.x) + old(force.x)) && Object.is(body.force.y, old(body.force.y) + old(force.y))
+ * @ensures Object.is(body.torque, old(body.torque) + ((old(position.x) - old(body.position.x)) * old(force.y) - (old(position.y) - old(body.position.y)) * old(force.x)))
  */
 function bodyApplyForce(body, position, force) {
     var offsetX = position.x - body.position.x,
@@ -1561,6 +1610,10 @@ function bodyApplyForce(body, position, force) {
  * @param {number} deltaTime The current time step
  * @param {number} lastDeltaTime The last time step, or `0` if there is none
  * @return {number}
+ * @requires Number.isFinite(deltaTime) && deltaTime > 0
+ * @requires Number.isFinite(lastDeltaTime) && lastDeltaTime >= 0
+ * @ensures result >= 0
+ * @ensures implies(lastDeltaTime > 0, Object.is(result, deltaTime / lastDeltaTime))
  */
 function bodyTimeCorrection(deltaTime, lastDeltaTime) {
     return deltaTime / (lastDeltaTime || deltaTime);
@@ -1574,6 +1627,10 @@ function bodyTimeCorrection(deltaTime, lastDeltaTime) {
  * @param {number} mass
  * @param {number} deltaTimeSquared
  * @return {number}
+ * @requires Number.isFinite(velocityPrev) && Number.isFinite(frictionAir) && Number.isFinite(deltaTimeSquared)
+ * @requires Number.isFinite(force) && mass > 0
+ * @ensures implies(force === 0, result === velocityPrev * frictionAir)
+ * @ensures implies(mass === Infinity, result === velocityPrev * frictionAir)
  */
 function bodyIntegrateVelocity(velocityPrev, frictionAir, force, mass, deltaTimeSquared) {
     return (velocityPrev * frictionAir) + (force / mass) * deltaTimeSquared;

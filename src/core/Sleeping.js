@@ -4,6 +4,8 @@
 * @class Sleeping
 */
 
+/** @import { BodyShape } from '../../test/VerifyScriptTypes.js' */
+
 var Sleeping = {};
 
 module.exports = Sleeping;
@@ -121,6 +123,13 @@ var Common = require('./Common');
  * @param {BodyShape} body
  * @param {boolean} isSleeping
  * @return {void}
+ * @requires body.position !== body.positionPrev && body.position !== body.positionImpulse && body.positionPrev !== body.positionImpulse
+ * @ensures body.isSleeping === isSleeping
+ * @ensures implies(!isSleeping, body.sleepCounter === 0 && Object.is(body.speed, old(body.speed)) && Object.is(body.angularSpeed, old(body.angularSpeed)) && Object.is(body.motion, old(body.motion)))
+ * @ensures implies(isSleeping, body.speed === 0 && body.angularSpeed === 0 && body.motion === 0 && Object.is(body.sleepCounter, body.sleepThreshold))
+ * @ensures implies(isSleeping, Object.is(body.positionPrev.x, body.position.x) && Object.is(body.positionPrev.y, body.position.y) && Object.is(body.anglePrev, body.angle))
+ * @ensures implies(isSleeping, body.positionImpulse.x === 0 && body.positionImpulse.y === 0)
+ * @ensures Object.is(body.position.x, old(body.position.x)) && Object.is(body.position.y, old(body.position.y)) && Object.is(body.angle, old(body.angle))
  */
 function sleepingSetState(body, isSleeping) {
     if (isSleeping) {

@@ -8,6 +8,8 @@
 * @class Vertices
 */
 
+/** @import { Vec } from '../../test/VerifyScriptTypes.js' */
+
 var Vertices = {};
 
 module.exports = Vertices;
@@ -388,11 +390,14 @@ var Common = require('../core/Common');
  * @param {readonly {x: number, y: number}[]} vertices
  * @param {boolean} [signed]
  * @return {number} The area
+ * @ensures implies(signed !== true, result >= 0 || Number.isNaN(result))
+ * @ensures implies(vertices.length === 0, result === 0)
  */
 function verticesArea(vertices, signed) {
     var area = 0,
         j = vertices.length - 1;
 
+    /** @invariant 0 <= i && i <= vertices.length && j === (i === 0 ? vertices.length - 1 : i - 1) && implies(i === 0, area === 0) */
     for (var i = 0; i < vertices.length; i++) {
         area += (vertices[j].x - vertices[i].x) * (vertices[j].y + vertices[i].y);
         j = i;
@@ -409,11 +414,19 @@ function verticesArea(vertices, signed) {
  * @method mean
  * @param {readonly {x: number, y: number}[]} vertices
  * @return {{x: number, y: number}} The average point
+ * @requires vertices.length > 0
+ * @ensures implies(vertices.length === 1, Object.is(result.x, (0 + vertices[0].x) / vertices.length))
+ * @ensures implies(vertices.length === 1, Object.is(result.y, (0 + vertices[0].y) / vertices.length))
  */
 function verticesMean(vertices) {
     var averageX = 0,
         averageY = 0;
 
+    /**
+     * @invariant 0 <= i && i <= vertices.length
+     * @invariant implies(i === 0, Object.is(averageX, 0) && Object.is(averageY, 0))
+     * @invariant implies(i === 1, Object.is(averageX, 0 + vertices[0].x) && Object.is(averageY, 0 + vertices[0].y))
+     */
     for (var i = 0; i < vertices.length; i++) {
         averageX += vertices[i].x;
         averageY += vertices[i].y;
@@ -428,6 +441,9 @@ function verticesMean(vertices) {
  * @param {readonly {x: number, y: number}[]} vertices
  * @param {{x: number, y: number}} point
  * @return {boolean} True if the vertices contains point, otherwise false
+ * @requires vertices.length > 0
+ * @ensures implies((point.y - vertices[vertices.length - 1].y) * (vertices[vertices.length - 1].x - vertices[0].x) + (point.x - vertices[vertices.length - 1].x) * (vertices[0].y - vertices[vertices.length - 1].y) > 0, !result)
+ * @ensures implies(vertices.length === 1 && Number.isFinite(vertices[0].x) && Number.isFinite(vertices[0].y) && point.x === vertices[0].x && point.y === vertices[0].y, result)
  */
 function verticesContains(vertices, point) {
     var pointX = point.x,
@@ -435,6 +451,10 @@ function verticesContains(vertices, point) {
         verticesLength = vertices.length,
         previous = verticesLength - 1;
 
+    /**
+     * @invariant 0 <= i && i <= vertices.length && previous === (i === 0 ? vertices.length - 1 : i - 1)
+     * @invariant implies(i > 0, !((pointY - vertices[vertices.length - 1].y) * (vertices[vertices.length - 1].x - vertices[0].x) + (pointX - vertices[vertices.length - 1].x) * (vertices[0].y - vertices[vertices.length - 1].y) > 0))
+     */
     for (var i = 0; i < verticesLength; i++) {
         if (verticesIsOutsideEdge(vertices[previous], vertices[i], pointX, pointY)) {
             return false;
@@ -453,6 +473,7 @@ function verticesContains(vertices, point) {
  * @param {number} pointX
  * @param {number} pointY
  * @return {boolean}
+ * @ensures result === ((pointY - vertex.y) * (vertex.x - nextVertex.x) + (pointX - vertex.x) * (nextVertex.y - vertex.y) > 0)
  */
 function verticesIsOutsideEdge(vertex, nextVertex, pointX, pointY) {
     return (pointX - vertex.x) * (nextVertex.y - vertex.y) 
@@ -465,6 +486,7 @@ function verticesIsOutsideEdge(vertex, nextVertex, pointX, pointY) {
  * @param {{x: number, y: number}} vertexB The shared vertex
  * @param {{x: number, y: number}} vertexC
  * @return {number} Positive for a turn in one direction, negative for the other
+ * @ensures Object.is(result, (vertexC.y - vertexB.y) * (vertexB.x - vertexA.x) - (vertexC.x - vertexB.x) * (vertexB.y - vertexA.y))
  */
 function verticesTurn(vertexA, vertexB, vertexC) {
     return (vertexB.x - vertexA.x) * (vertexC.y - vertexB.y)
@@ -476,6 +498,10 @@ function verticesTurn(vertexA, vertexB, vertexC) {
  * @param {{x: number, y: number}} vertexA
  * @param {{x: number, y: number}} vertexB
  * @return {number}
+ * @requires Number.isFinite(vertexA.x) && Number.isFinite(vertexA.y) && Number.isFinite(vertexB.x) && Number.isFinite(vertexB.y)
+ * @ensures !Number.isNaN(result)
+ * @ensures implies(vertexA.x === vertexB.x, Object.is(result, vertexA.y - vertexB.y))
+ * @ensures implies(vertexA.x < vertexB.x, result < 0)
  */
 function verticesCompare(vertexA, vertexB) {
     var dx = vertexA.x - vertexB.x;
@@ -490,6 +516,8 @@ function verticesCompare(vertexA, vertexB) {
  * @param {number} pointX
  * @param {number} pointY
  * @return {void}
+ * @ensures Object.is(vertex.x, pointX + ((old(vertex.x) - pointX) * cos - (old(vertex.y) - pointY) * sin))
+ * @ensures Object.is(vertex.y, pointY + ((old(vertex.x) - pointX) * sin + (old(vertex.y) - pointY) * cos))
  */
 function verticesRotateVertex(vertex, cos, sin, pointX, pointY) {
     var dx = vertex.x - pointX,
@@ -505,6 +533,8 @@ function verticesRotateVertex(vertex, cos, sin, pointX, pointY) {
  * @param {number} scaleY
  * @param {Vec} point
  * @return {void}
+ * @ensures Object.is(vertex.x, old(point.x) + (old(vertex.x) - old(point.x)) * scaleX)
+ * @ensures Object.is(vertex.y, old(point.y) + (old(vertex.y) - old(point.y)) * scaleY)
  */
 function verticesScaleVertex(vertex, scaleX, scaleY, point) {
     var deltaX = vertex.x - point.x,

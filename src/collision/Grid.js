@@ -319,6 +319,9 @@ var deprecated = Common.deprecated;
  * @param {int} startRow
  * @param {int} endRow
  * @return {{id: string, startCol: number, endCol: number, startRow: number, endRow: number}} region
+ * @ensures result.startCol === startCol && result.endCol === endCol && result.startRow === startRow && result.endRow === endRow
+ * @ensures result.id.includes(',')
+ * @ensures result.id.startsWith(String(startCol))
  */
 function gridCreateRegion(startCol, endCol, startRow, endRow) {
     return { 
@@ -338,6 +341,8 @@ function gridCreateRegion(startCol, endCol, startRow, endRow) {
  * @param {int} column
  * @param {int} row
  * @return {string} bucket id
+ * @ensures result.startsWith('C') && result.includes('R')
+ * @ensures result.endsWith(String(row))
  */
 function gridGetBucketId(column, row) {
     return 'C' + column + 'R' + row;

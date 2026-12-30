@@ -468,6 +468,9 @@ var Common = require('../core/Common');
  * @method pointAWorld
  * @param {{bodyA?: {position: {x: number, y: number}} | null, pointA?: {x: number, y: number} | null}} constraint
  * @return {{x: number, y: number}} the world-space position
+ * @ensures implies(!constraint.bodyA && !constraint.pointA, result.x === 0 && result.y === 0)
+ * @ensures implies(!constraint.bodyA && !!constraint.pointA, result.x === constraint.pointA?.x || Number.isNaN(result.x))
+ * @ensures implies(!!constraint.bodyA && !constraint.pointA, result.x === constraint.bodyA?.position.x || Number.isNaN(result.x))
  */
 function constraintPointAWorld(constraint) {
     return {
@@ -483,6 +486,9 @@ function constraintPointAWorld(constraint) {
  * @method pointBWorld
  * @param {{bodyB?: {position: {x: number, y: number}} | null, pointB?: {x: number, y: number} | null}} constraint
  * @return {{x: number, y: number}} the world-space position
+ * @ensures implies(!constraint.bodyB && !constraint.pointB, result.x === 0 && result.y === 0)
+ * @ensures implies(!constraint.bodyB && !!constraint.pointB, result.x === constraint.pointB?.x || Number.isNaN(result.x))
+ * @ensures implies(!!constraint.bodyB && !constraint.pointB, result.x === constraint.bodyB?.position.x || Number.isNaN(result.x))
  */
 function constraintPointBWorld(constraint) {
     return {
@@ -500,6 +506,12 @@ function constraintPointBWorld(constraint) {
  * @method currentLength
  * @param {{bodyA?: {position: {x: number, y: number}} | null, bodyB?: {position: {x: number, y: number}} | null, pointA?: {x: number, y: number} | null, pointB?: {x: number, y: number} | null}} constraint
  * @return {number} the current length
+ * @requires Math.abs(constraint.bodyA?.position.x ?? 0) <= 1e9 && Math.abs(constraint.pointA?.x ?? 0) <= 1e9
+ * @requires Math.abs(constraint.bodyA?.position.y ?? 0) <= 1e9 && Math.abs(constraint.pointA?.y ?? 0) <= 1e9
+ * @requires Math.abs(constraint.bodyB?.position.x ?? 0) <= 1e9 && Math.abs(constraint.pointB?.x ?? 0) <= 1e9
+ * @requires Math.abs(constraint.bodyB?.position.y ?? 0) <= 1e9 && Math.abs(constraint.pointB?.y ?? 0) <= 1e9
+ * @ensures result >= 0
+ * @ensures implies(!constraint.bodyA && !constraint.bodyB && !constraint.pointA && !constraint.pointB, result === 0)
  */
 function constraintCurrentLength(constraint) {
     var pointAX = (constraint.bodyA ? constraint.bodyA.position.x : 0) 
@@ -525,6 +537,10 @@ function constraintCurrentLength(constraint) {
  * @param {number | undefined} stiffness
  * @param {number} length
  * @return {number}
+ * @requires stiffness !== 0 && !Number.isNaN(stiffness ?? 1)
+ * @ensures implies(stiffness !== undefined, result === stiffness)
+ * @ensures implies(stiffness === undefined && length > 0, result === 1)
+ * @ensures implies(stiffness === undefined && length === 0, result === 0.7)
  */
 function constraintDefaultStiffness(stiffness, length) {
     return stiffness || (length > 0 ? 1 : 0.7);

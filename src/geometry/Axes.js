@@ -4,6 +4,8 @@
 * @class Axes
 */
 
+/** @import { Vec } from '../../test/VerifyScriptTypes.js' */
+
 var Axes = {};
 
 module.exports = Axes;
@@ -65,6 +67,8 @@ var Common = require('../core/Common');
  * @param {number} cos
  * @param {number} sin
  * @return {void}
+ * @ensures Object.is(axis.x, old(axis.x) * cos - old(axis.y) * sin)
+ * @ensures Object.is(axis.y, old(axis.x) * sin + old(axis.y) * cos)
  */
 function axesRotateAxis(axis, cos, sin) {
     var xx = axis.x * cos - axis.y * sin;

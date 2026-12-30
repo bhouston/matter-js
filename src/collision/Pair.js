@@ -4,6 +4,8 @@
 * @class Pair
 */
 
+/** @import { PairShape, MaterialShape } from '../../test/VerifyScriptTypes.js' */
+
 var Pair = {};
 
 module.exports = Pair;
@@ -109,6 +111,16 @@ var Contact = require('./Contact');
  * @param {MaterialShape} parentA
  * @param {MaterialShape} parentB
  * @return {void}
+ * @requires pair !== parentA && pair !== parentB
+ * @requires !Number.isNaN(parentA.friction) && !Number.isNaN(parentB.friction)
+ * @requires !Number.isNaN(parentA.frictionStatic) && !Number.isNaN(parentB.frictionStatic)
+ * @requires !Number.isNaN(parentA.restitution) && !Number.isNaN(parentB.restitution)
+ * @requires !Number.isNaN(parentA.slop) && !Number.isNaN(parentB.slop)
+ * @ensures Object.is(pair.inverseMass, parentB.inverseMass + parentA.inverseMass)
+ * @ensures pair.friction <= parentA.friction && pair.friction <= parentB.friction && (pair.friction === parentA.friction || pair.friction === parentB.friction)
+ * @ensures pair.frictionStatic >= parentA.frictionStatic && pair.frictionStatic >= parentB.frictionStatic && (pair.frictionStatic === parentA.frictionStatic || pair.frictionStatic === parentB.frictionStatic)
+ * @ensures pair.restitution >= parentA.restitution && pair.restitution >= parentB.restitution && (pair.restitution === parentA.restitution || pair.restitution === parentB.restitution)
+ * @ensures pair.slop >= parentA.slop && pair.slop >= parentB.slop && (pair.slop === parentA.slop || pair.slop === parentB.slop)
  */
 function pairCombineMaterials(pair, parentA, parentB) {
     pair.inverseMass = parentA.inverseMass + parentB.inverseMass;
@@ -125,6 +137,9 @@ function pairCombineMaterials(pair, parentA, parentB) {
  * @param {boolean} isActive
  * @param {number} timestamp
  * @return {void}
+ * @ensures pair.isActive === isActive
+ * @ensures implies(isActive, Object.is(pair.timeUpdated, timestamp) && Object.is(pair.contactCount, old(pair.contactCount)))
+ * @ensures implies(!isActive, pair.contactCount === 0 && Object.is(pair.timeUpdated, old(pair.timeUpdated)))
  */
 function pairSetActive(pair, isActive, timestamp) {
     if (isActive) {

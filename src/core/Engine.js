@@ -8,6 +8,8 @@
 * @class Engine
 */
 
+/** @import { BodyShape } from '../../test/VerifyScriptTypes.js' */
+
 var Engine = {};
 
 module.exports = Engine;
@@ -582,6 +584,9 @@ var Body = require('../body/Body');
  * @param {number} gravityY
  * @param {number} gravityScale
  * @return {void}
+ * @ensures implies(body.isStatic || body.isSleeping, Object.is(body.force.x, old(body.force.x)) && Object.is(body.force.y, old(body.force.y)))
+ * @ensures implies(!body.isStatic && !body.isSleeping, Object.is(body.force.x, old(body.force.x) + body.mass * gravityX * gravityScale))
+ * @ensures implies(!body.isStatic && !body.isSleeping, Object.is(body.force.y, old(body.force.y) + body.mass * gravityY * gravityScale))
  */
 function engineApplyGravity(body, gravityX, gravityY, gravityScale) {
     if (body.isStatic || body.isSleeping)

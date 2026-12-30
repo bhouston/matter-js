@@ -1876,9 +1876,12 @@ var Mouse = require('../core/Mouse');
  * @private
  * @param {readonly number[]} values
  * @return {number} the mean of given values
+ * @ensures implies(values.length === 0, result === 0)
+ * @ensures implies(values.length === 1 && 0 < values[0] && values[0] <= 1e9, Object.is(result, (0 + values[0]) / values.length))
  */
 function renderMean(values) {
     var sum = 0;
+    /** @invariant 0 <= i && i <= values.length && implies(i === 0, Object.is(sum, 0)) && implies(i === 1, Object.is(sum, 0 + values[0])) */
     for (var i = 0; i < values.length; i += 1) {
         sum += values[i];
     }
@@ -1892,6 +1895,10 @@ function renderMean(values) {
  * @param {number} viewWidth
  * @param {number} viewHeight
  * @return {{x: number, y: number}}
+ * @requires 1e-3 <= width && width <= 1e9 && 1e-3 <= height && height <= 1e9
+ * @requires 1 <= viewWidth && viewWidth <= 1e5 && 1 <= viewHeight && viewHeight <= 1e5
+ * @ensures implies(width / height > viewWidth / viewHeight, result.x === 1 && Object.is(result.y, (width / height) / (viewWidth / viewHeight)))
+ * @ensures implies(width / height <= viewWidth / viewHeight, result.y === 1 && Object.is(result.x, (viewWidth / viewHeight) / (width / height)))
  */
 function renderViewScale(width, height, viewWidth, viewHeight) {
     var outerRatio = viewWidth / viewHeight,

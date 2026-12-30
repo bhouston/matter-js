@@ -391,6 +391,10 @@ var Pair = require('./Pair');
  * @param {number} minB
  * @param {number} maxB
  * @return {number}
+ * @requires Number.isFinite(minA) && Number.isFinite(maxA) && minA <= maxA
+ * @requires Number.isFinite(minB) && Number.isFinite(maxB) && minB <= maxB
+ * @ensures implies(maxA <= minB || maxB <= minA, result <= 0)
+ * @ensures result === maxA - minB || result === maxB - minA
  */
 function collisionIntervalOverlap(minA, maxA, minB, maxB) {
     var overlapAB = maxA - minB,
@@ -406,12 +410,18 @@ function collisionIntervalOverlap(minA, maxA, minB, maxB) {
  * @param {number} positionX
  * @param {number} positionY
  * @return {int}
+ * @requires vertices.length > 0
+ * @ensures 0 <= result && result < vertices.length
+ * @ensures implies(vertices.length === 1, result === 0)
  */
 function collisionNearestVertex(vertices, normalX, normalY, positionX, positionY) {
     var nearest = 0,
         nearestDistance = normalX * (positionX - vertices[0].x) + normalY * (positionY - vertices[0].y);
 
     // find deepest vertex relative to the axis
+    /**
+     * @invariant 0 <= nearest && nearest < j && j <= vertices.length
+     */
     for (var j = 1; j < vertices.length; j += 1) {
         var distance = normalX * (positionX - vertices[j].x) + normalY * (positionY - vertices[j].y);
 
