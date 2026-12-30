@@ -65,11 +65,7 @@ var Contact = require('./Contact');
         pair.timeUpdated = timestamp;
         pair.collision = collision;
         pair.separation = collision.depth;
-        pair.inverseMass = parentA.inverseMass + parentB.inverseMass;
-        pair.friction = parentA.friction < parentB.friction ? parentA.friction : parentB.friction;
-        pair.frictionStatic = parentA.frictionStatic > parentB.frictionStatic ? parentA.frictionStatic : parentB.frictionStatic;
-        pair.restitution = parentA.restitution > parentB.restitution ? parentA.restitution : parentB.restitution;
-        pair.slop = parentA.slop > parentB.slop ? parentA.slop : parentB.slop;
+        pairCombineMaterials(pair, parentA, parentB);
 
         pair.contactCount = supportCount;
         collision.pair = pair;
@@ -91,22 +87,7 @@ var Contact = require('./Contact');
         contactB.vertex = supportB;
     };
     
-    /**
-     * Set a pair as active or inactive.
-     * @method setActive
-     * @param {pair} pair
-     * @param {bool} isActive
-     * @param {number} timestamp
-     */
-    Pair.setActive = function(pair, isActive, timestamp) {
-        if (isActive) {
-            pair.isActive = true;
-            pair.timeUpdated = timestamp;
-        } else {
-            pair.isActive = false;
-            pair.contactCount = 0;
-        }
-    };
+    Pair.setActive = pairSetActive;
 
     /**
      * Get the id for the given pair.
@@ -121,3 +102,36 @@ var Contact = require('./Contact');
     };
 
 })();
+
+/**
+ * Combines the material properties of the two bodies. The order of the bodies does not matter.
+ * @param {PairShape} pair
+ * @param {MaterialShape} parentA
+ * @param {MaterialShape} parentB
+ * @return {void}
+ */
+function pairCombineMaterials(pair, parentA, parentB) {
+    pair.inverseMass = parentA.inverseMass + parentB.inverseMass;
+    pair.friction = parentA.friction < parentB.friction ? parentA.friction : parentB.friction;
+    pair.frictionStatic = parentA.frictionStatic > parentB.frictionStatic ? parentA.frictionStatic : parentB.frictionStatic;
+    pair.restitution = parentA.restitution > parentB.restitution ? parentA.restitution : parentB.restitution;
+    pair.slop = parentA.slop > parentB.slop ? parentA.slop : parentB.slop;
+}
+
+/**
+ * Set a pair as active or inactive.
+ * @method setActive
+ * @param {PairShape} pair
+ * @param {boolean} isActive
+ * @param {number} timestamp
+ * @return {void}
+ */
+function pairSetActive(pair, isActive, timestamp) {
+    if (isActive) {
+        pair.isActive = true;
+        pair.timeUpdated = timestamp;
+    } else {
+        pair.isActive = false;
+        pair.contactCount = 0;
+    }
+}

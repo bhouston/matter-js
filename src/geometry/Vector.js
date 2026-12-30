@@ -16,46 +16,13 @@ module.exports = Vector;
 
 (function() {
 
-    /**
-     * Creates a new vector.
-     * @method create
-     * @param {number} x
-     * @param {number} y
-     * @return {vector} A new vector
-     */
-    Vector.create = function(x, y) {
-        return { x: x || 0, y: y || 0 };
-    };
+    Vector.create = vectorCreate;
 
-    /**
-     * Returns a new vector with `x` and `y` copied from the given `vector`.
-     * @method clone
-     * @param {vector} vector
-     * @return {vector} A new cloned vector
-     */
-    Vector.clone = function(vector) {
-        return { x: vector.x, y: vector.y };
-    };
+    Vector.clone = vectorClone;
 
-    /**
-     * Returns the magnitude (length) of a vector.
-     * @method magnitude
-     * @param {vector} vector
-     * @return {number} The magnitude of the vector
-     */
-    Vector.magnitude = function(vector) {
-        return Math.sqrt((vector.x * vector.x) + (vector.y * vector.y));
-    };
+    Vector.magnitude = vectorMagnitude;
 
-    /**
-     * Returns the magnitude (length) of a vector (therefore saving a `sqrt` operation).
-     * @method magnitudeSquared
-     * @param {vector} vector
-     * @return {number} The squared magnitude of the vector
-     */
-    Vector.magnitudeSquared = function(vector) {
-        return (vector.x * vector.x) + (vector.y * vector.y);
-    };
+    Vector.magnitudeSquared = vectorMagnitudeSquared;
 
     /**
      * Rotates the vector about (0, 0) by specified angle.
@@ -66,12 +33,8 @@ module.exports = Vector;
      * @return {vector} The vector rotated about (0, 0)
      */
     Vector.rotate = function(vector, angle, output) {
-        var cos = Math.cos(angle), sin = Math.sin(angle);
         if (!output) output = {};
-        var x = vector.x * cos - vector.y * sin;
-        output.y = vector.x * sin + vector.y * cos;
-        output.x = x;
-        return output;
+        return vectorRotate(vector, angle, output);
     };
 
     /**
@@ -84,60 +47,17 @@ module.exports = Vector;
      * @return {vector} A new vector rotated about the point
      */
     Vector.rotateAbout = function(vector, angle, point, output) {
-        var cos = Math.cos(angle), sin = Math.sin(angle);
         if (!output) output = {};
-        var x = point.x + ((vector.x - point.x) * cos - (vector.y - point.y) * sin);
-        output.y = point.y + ((vector.x - point.x) * sin + (vector.y - point.y) * cos);
-        output.x = x;
-        return output;
+        return vectorRotateAbout(vector, angle, point, output);
     };
 
-    /**
-     * Normalises a vector (such that its magnitude is `1`).
-     * @method normalise
-     * @param {vector} vector
-     * @return {vector} A new vector normalised
-     */
-    Vector.normalise = function(vector) {
-        var magnitude = Vector.magnitude(vector);
-        if (magnitude === 0)
-            return { x: 0, y: 0 };
-        return { x: vector.x / magnitude, y: vector.y / magnitude };
-    };
+    Vector.normalise = vectorNormalise;
 
-    /**
-     * Returns the dot-product of two vectors.
-     * @method dot
-     * @param {vector} vectorA
-     * @param {vector} vectorB
-     * @return {number} The dot product of the two vectors
-     */
-    Vector.dot = function(vectorA, vectorB) {
-        return (vectorA.x * vectorB.x) + (vectorA.y * vectorB.y);
-    };
+    Vector.dot = vectorDot;
 
-    /**
-     * Returns the cross-product of two vectors.
-     * @method cross
-     * @param {vector} vectorA
-     * @param {vector} vectorB
-     * @return {number} The cross product of the two vectors
-     */
-    Vector.cross = function(vectorA, vectorB) {
-        return (vectorA.x * vectorB.y) - (vectorA.y * vectorB.x);
-    };
+    Vector.cross = vectorCross;
 
-    /**
-     * Returns the cross-product of three vectors.
-     * @method cross3
-     * @param {vector} vectorA
-     * @param {vector} vectorB
-     * @param {vector} vectorC
-     * @return {number} The cross product of the three vectors
-     */
-    Vector.cross3 = function(vectorA, vectorB, vectorC) {
-        return (vectorB.x - vectorA.x) * (vectorC.y - vectorA.y) - (vectorB.y - vectorA.y) * (vectorC.x - vectorA.x);
-    };
+    Vector.cross3 = vectorCross3;
 
     /**
      * Adds the two vectors.
@@ -149,9 +69,7 @@ module.exports = Vector;
      */
     Vector.add = function(vectorA, vectorB, output) {
         if (!output) output = {};
-        output.x = vectorA.x + vectorB.x;
-        output.y = vectorA.y + vectorB.y;
-        return output;
+        return vectorAdd(vectorA, vectorB, output);
     };
 
     /**
@@ -164,65 +82,18 @@ module.exports = Vector;
      */
     Vector.sub = function(vectorA, vectorB, output) {
         if (!output) output = {};
-        output.x = vectorA.x - vectorB.x;
-        output.y = vectorA.y - vectorB.y;
-        return output;
+        return vectorSub(vectorA, vectorB, output);
     };
 
-    /**
-     * Multiplies a vector and a scalar.
-     * @method mult
-     * @param {vector} vector
-     * @param {number} scalar
-     * @return {vector} A new vector multiplied by scalar
-     */
-    Vector.mult = function(vector, scalar) {
-        return { x: vector.x * scalar, y: vector.y * scalar };
-    };
+    Vector.mult = vectorMult;
 
-    /**
-     * Divides a vector and a scalar.
-     * @method div
-     * @param {vector} vector
-     * @param {number} scalar
-     * @return {vector} A new vector divided by scalar
-     */
-    Vector.div = function(vector, scalar) {
-        return { x: vector.x / scalar, y: vector.y / scalar };
-    };
+    Vector.div = vectorDiv;
 
-    /**
-     * Returns the perpendicular vector. Set `negate` to true for the perpendicular in the opposite direction.
-     * @method perp
-     * @param {vector} vector
-     * @param {bool} [negate=false]
-     * @return {vector} The perpendicular vector
-     */
-    Vector.perp = function(vector, negate) {
-        negate = negate === true ? -1 : 1;
-        return { x: negate * -vector.y, y: negate * vector.x };
-    };
+    Vector.perp = vectorPerp;
 
-    /**
-     * Negates both components of a vector such that it points in the opposite direction.
-     * @method neg
-     * @param {vector} vector
-     * @return {vector} The negated vector
-     */
-    Vector.neg = function(vector) {
-        return { x: -vector.x, y: -vector.y };
-    };
+    Vector.neg = vectorNeg;
 
-    /**
-     * Returns the angle between the vector `vectorB - vectorA` and the x-axis in radians.
-     * @method angle
-     * @param {vector} vectorA
-     * @param {vector} vectorB
-     * @return {number} The angle in radians
-     */
-    Vector.angle = function(vectorA, vectorB) {
-        return Math.atan2(vectorB.y - vectorA.y, vectorB.x - vectorA.x);
-    };
+    Vector.angle = vectorAngle;
 
     /**
      * Temporary vector pool (not thread-safe).
@@ -237,3 +108,203 @@ module.exports = Vector;
     ];
 
 })();
+
+/**
+ * Creates a new vector.
+ * @method create
+ * @param {number} [x]
+ * @param {number} [y]
+ * @return {{x: number, y: number}} A new vector
+ */
+function vectorCreate(x, y) {
+    return { x: x || 0, y: y || 0 };
+}
+
+/**
+ * Returns a new vector with `x` and `y` copied from the given `vector`.
+ * @method clone
+ * @param {{x: number, y: number}} vector
+ * @return {{x: number, y: number}} A new cloned vector
+ */
+function vectorClone(vector) {
+    return { x: vector.x, y: vector.y };
+}
+
+/**
+ * Returns the magnitude (length) of a vector.
+ * @method magnitude
+ * @param {{x: number, y: number}} vector
+ * @return {number} The magnitude of the vector
+ */
+function vectorMagnitude(vector) {
+    return Math.sqrt((vector.x * vector.x) + (vector.y * vector.y));
+}
+
+/**
+ * Returns the magnitude (length) of a vector (therefore saving a `sqrt` operation).
+ * @method magnitudeSquared
+ * @param {{x: number, y: number}} vector
+ * @return {number} The squared magnitude of the vector
+ */
+function vectorMagnitudeSquared(vector) {
+    return (vector.x * vector.x) + (vector.y * vector.y);
+}
+
+/**
+ * Writes `vector` rotated about (0, 0) to `output`, which can be `vector` itself.
+ * @param {Vec} vector
+ * @param {number} angle
+ * @param {Vec} output
+ * @return {Vec} The vector rotated about (0, 0)
+ */
+function vectorRotate(vector, angle, output) {
+    var cos = Math.cos(angle), sin = Math.sin(angle);
+    var x = vector.x * cos - vector.y * sin;
+    output.y = vector.x * sin + vector.y * cos;
+    output.x = x;
+    return output;
+}
+
+/**
+ * Writes `vector` rotated about `point` to `output`, which can be `vector` or `point` itself.
+ * @param {Vec} vector
+ * @param {number} angle
+ * @param {Vec} point
+ * @param {Vec} output
+ * @return {Vec} A new vector rotated about the point
+ */
+function vectorRotateAbout(vector, angle, point, output) {
+    var cos = Math.cos(angle), sin = Math.sin(angle);
+    var x = point.x + ((vector.x - point.x) * cos - (vector.y - point.y) * sin);
+    output.y = point.y + ((vector.x - point.x) * sin + (vector.y - point.y) * cos);
+    output.x = x;
+    return output;
+}
+
+/**
+ * Returns the dot-product of two vectors.
+ * @method dot
+ * @param {{x: number, y: number}} vectorA
+ * @param {{x: number, y: number}} vectorB
+ * @return {number} The dot product of the two vectors
+ */
+function vectorDot(vectorA, vectorB) {
+    return (vectorA.x * vectorB.x) + (vectorA.y * vectorB.y);
+}
+
+/**
+ * Returns the cross-product of two vectors.
+ * @method cross
+ * @param {{x: number, y: number}} vectorA
+ * @param {{x: number, y: number}} vectorB
+ * @return {number} The cross product of the two vectors
+ */
+function vectorCross(vectorA, vectorB) {
+    return (vectorA.x * vectorB.y) - (vectorA.y * vectorB.x);
+}
+
+/**
+ * Returns the cross-product of three vectors.
+ * @method cross3
+ * @param {{x: number, y: number}} vectorA
+ * @param {{x: number, y: number}} vectorB
+ * @param {{x: number, y: number}} vectorC
+ * @return {number} The cross product of the three vectors
+ */
+function vectorCross3(vectorA, vectorB, vectorC) {
+    return (vectorB.x - vectorA.x) * (vectorC.y - vectorA.y) - (vectorB.y - vectorA.y) * (vectorC.x - vectorA.x);
+}
+
+/**
+ * Writes the sum to `output`, which can be `vectorA` or `vectorB` itself.
+ * @param {Vec} vectorA
+ * @param {Vec} vectorB
+ * @param {Vec} output
+ * @return {Vec} A new vector of vectorA and vectorB added
+ */
+function vectorAdd(vectorA, vectorB, output) {
+    output.x = vectorA.x + vectorB.x;
+    output.y = vectorA.y + vectorB.y;
+    return output;
+}
+
+/**
+ * Writes the difference to `output`, which can be `vectorA` or `vectorB` itself.
+ * @param {Vec} vectorA
+ * @param {Vec} vectorB
+ * @param {Vec} output
+ * @return {Vec} A new vector of vectorA and vectorB subtracted
+ */
+function vectorSub(vectorA, vectorB, output) {
+    output.x = vectorA.x - vectorB.x;
+    output.y = vectorA.y - vectorB.y;
+    return output;
+}
+
+/**
+ * Multiplies a vector and a scalar.
+ * @method mult
+ * @param {{x: number, y: number}} vector
+ * @param {number} scalar
+ * @return {{x: number, y: number}} A new vector multiplied by scalar
+ */
+function vectorMult(vector, scalar) {
+    return { x: vector.x * scalar, y: vector.y * scalar };
+}
+
+/**
+ * Divides a vector and a scalar.
+ * @method div
+ * @param {{x: number, y: number}} vector
+ * @param {number} scalar
+ * @return {{x: number, y: number}} A new vector divided by scalar
+ */
+function vectorDiv(vector, scalar) {
+    return { x: vector.x / scalar, y: vector.y / scalar };
+}
+
+/**
+ * Returns the perpendicular vector. Set `negate` to true for the perpendicular in the opposite direction.
+ * @method perp
+ * @param {{x: number, y: number}} vector
+ * @param {boolean} [negate]
+ * @return {{x: number, y: number}} The perpendicular vector
+ */
+function vectorPerp(vector, negate) {
+    var sign = negate === true ? -1 : 1;
+    return { x: sign * -vector.y, y: sign * vector.x };
+}
+
+/**
+ * Negates both components of a vector such that it points in the opposite direction.
+ * @method neg
+ * @param {{x: number, y: number}} vector
+ * @return {{x: number, y: number}} The negated vector
+ */
+function vectorNeg(vector) {
+    return { x: -vector.x, y: -vector.y };
+}
+
+/**
+ * Returns the angle between the vector `vectorB - vectorA` and the x-axis in radians.
+ * @method angle
+ * @param {{x: number, y: number}} vectorA
+ * @param {{x: number, y: number}} vectorB
+ * @return {number} The angle in radians
+ */
+function vectorAngle(vectorA, vectorB) {
+    return Math.atan2(vectorB.y - vectorA.y, vectorB.x - vectorA.x);
+}
+
+/**
+ * Normalises a vector (such that its magnitude is `1`).
+ * @method normalise
+ * @param {{x: number, y: number}} vector
+ * @return {{x: number, y: number}} A new vector normalised
+ */
+function vectorNormalise(vector) {
+    var magnitude = vectorMagnitude(vector);
+    if (magnitude === 0)
+        return { x: 0, y: 0 };
+    return { x: vector.x / magnitude, y: vector.y / magnitude };
+}

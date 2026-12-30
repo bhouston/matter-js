@@ -96,44 +96,9 @@ var Common = require('../core/Common');
         return Vector.div(centre, 6 * area);
     };
 
-    /**
-     * Returns the average (mean) of the set of vertices.
-     * @method mean
-     * @param {vertices} vertices
-     * @return {vector} The average point
-     */
-    Vertices.mean = function(vertices) {
-        var average = { x: 0, y: 0 };
+    Vertices.mean = verticesMean;
 
-        for (var i = 0; i < vertices.length; i++) {
-            average.x += vertices[i].x;
-            average.y += vertices[i].y;
-        }
-
-        return Vector.div(average, vertices.length);
-    };
-
-    /**
-     * Returns the area of the set of vertices.
-     * @method area
-     * @param {vertices} vertices
-     * @param {bool} signed
-     * @return {number} The area
-     */
-    Vertices.area = function(vertices, signed) {
-        var area = 0,
-            j = vertices.length - 1;
-
-        for (var i = 0; i < vertices.length; i++) {
-            area += (vertices[j].x - vertices[i].x) * (vertices[j].y + vertices[i].y);
-            j = i;
-        }
-
-        if (signed)
-            return area / 2;
-
-        return Math.abs(area) / 2;
-    };
+    Vertices.area = verticesArea;
 
     /**
      * Returns the moment of inertia (second moment of area) of the set of vertices given the total mass.
@@ -200,49 +165,16 @@ var Common = require('../core/Common');
             pointX = point.x,
             pointY = point.y,
             verticesLength = vertices.length,
-            vertex,
-            dx,
-            dy,
             i;
 
         for (i = 0; i < verticesLength; i++) {
-            vertex = vertices[i];
-            dx = vertex.x - pointX;
-            dy = vertex.y - pointY;
-            vertex.x = pointX + (dx * cos - dy * sin);
-            vertex.y = pointY + (dx * sin + dy * cos);
+            verticesRotateVertex(vertices[i], cos, sin, pointX, pointY);
         }
 
         return vertices;
     };
 
-    /**
-     * Returns `true` if the `point` is inside the set of `vertices`.
-     * @method contains
-     * @param {vertices} vertices
-     * @param {vector} point
-     * @return {boolean} True if the vertices contains point, otherwise false
-     */
-    Vertices.contains = function(vertices, point) {
-        var pointX = point.x,
-            pointY = point.y,
-            verticesLength = vertices.length,
-            vertex = vertices[verticesLength - 1],
-            nextVertex;
-
-        for (var i = 0; i < verticesLength; i++) {
-            nextVertex = vertices[i];
-
-            if ((pointX - vertex.x) * (nextVertex.y - vertex.y) 
-                + (pointY - vertex.y) * (vertex.x - nextVertex.x) > 0) {
-                return false;
-            }
-
-            vertex = nextVertex;
-        }
-
-        return true;
-    };
+    Vertices.contains = verticesContains;
 
     /**
      * Scales the vertices from a point (default is centre) in-place.
@@ -258,14 +190,8 @@ var Common = require('../core/Common');
 
         point = point || Vertices.centre(vertices);
 
-        var vertex,
-            delta;
-
         for (var i = 0; i < vertices.length; i++) {
-            vertex = vertices[i];
-            delta = Vector.sub(vertex, point);
-            vertices[i].x = point.x + delta.x * scaleX;
-            vertices[i].y = point.y + delta.y * scaleY;
+            verticesScaleVertex(vertices[i], scaleX, scaleY, point);
         }
 
         return vertices;
@@ -384,8 +310,7 @@ var Common = require('../core/Common');
         for (i = 0; i < n; i++) {
             j = (i + 1) % n;
             k = (i + 2) % n;
-            z = (vertices[j].x - vertices[i].x) * (vertices[k].y - vertices[j].y);
-            z -= (vertices[j].y - vertices[i].y) * (vertices[k].x - vertices[j].x);
+            z = verticesTurn(vertices[i], vertices[j], vertices[k]);
 
             if (z < 0) {
                 flag |= 1;
@@ -421,10 +346,7 @@ var Common = require('../core/Common');
 
         // sort vertices on x-axis (y-axis for ties)
         vertices = vertices.slice(0);
-        vertices.sort(function(vertexA, vertexB) {
-            var dx = vertexA.x - vertexB.x;
-            return dx !== 0 ? dx : vertexA.y - vertexB.y;
-        });
+        vertices.sort(verticesCompare);
 
         // build lower hull
         for (i = 0; i < vertices.length; i += 1) {
@@ -459,3 +381,134 @@ var Common = require('../core/Common');
     };
 
 })();
+
+/**
+ * Returns the area of the set of vertices.
+ * @method area
+ * @param {readonly {x: number, y: number}[]} vertices
+ * @param {boolean} [signed]
+ * @return {number} The area
+ */
+function verticesArea(vertices, signed) {
+    var area = 0,
+        j = vertices.length - 1;
+
+    for (var i = 0; i < vertices.length; i++) {
+        area += (vertices[j].x - vertices[i].x) * (vertices[j].y + vertices[i].y);
+        j = i;
+    }
+
+    if (signed)
+        return area / 2;
+
+    return Math.abs(area) / 2;
+}
+
+/**
+ * Returns the average (mean) of the set of vertices.
+ * @method mean
+ * @param {readonly {x: number, y: number}[]} vertices
+ * @return {{x: number, y: number}} The average point
+ */
+function verticesMean(vertices) {
+    var averageX = 0,
+        averageY = 0;
+
+    for (var i = 0; i < vertices.length; i++) {
+        averageX += vertices[i].x;
+        averageY += vertices[i].y;
+    }
+
+    return { x: averageX / vertices.length, y: averageY / vertices.length };
+}
+
+/**
+ * Returns `true` if the `point` is inside the set of `vertices`.
+ * @method contains
+ * @param {readonly {x: number, y: number}[]} vertices
+ * @param {{x: number, y: number}} point
+ * @return {boolean} True if the vertices contains point, otherwise false
+ */
+function verticesContains(vertices, point) {
+    var pointX = point.x,
+        pointY = point.y,
+        verticesLength = vertices.length,
+        previous = verticesLength - 1;
+
+    for (var i = 0; i < verticesLength; i++) {
+        if (verticesIsOutsideEdge(vertices[previous], vertices[i], pointX, pointY)) {
+            return false;
+        }
+
+        previous = i;
+    }
+
+    return true;
+}
+
+/**
+ * Returns `true` if a point is on the outer side of the edge from a vertex to the next one.
+ * @param {{x: number, y: number}} vertex
+ * @param {{x: number, y: number}} nextVertex
+ * @param {number} pointX
+ * @param {number} pointY
+ * @return {boolean}
+ */
+function verticesIsOutsideEdge(vertex, nextVertex, pointX, pointY) {
+    return (pointX - vertex.x) * (nextVertex.y - vertex.y) 
+        + (pointY - vertex.y) * (vertex.x - nextVertex.x) > 0;
+}
+
+/**
+ * Returns the direction of the turn between two edges that share a vertex.
+ * @param {{x: number, y: number}} vertexA
+ * @param {{x: number, y: number}} vertexB The shared vertex
+ * @param {{x: number, y: number}} vertexC
+ * @return {number} Positive for a turn in one direction, negative for the other
+ */
+function verticesTurn(vertexA, vertexB, vertexC) {
+    return (vertexB.x - vertexA.x) * (vertexC.y - vertexB.y)
+        - (vertexB.y - vertexA.y) * (vertexC.x - vertexB.x);
+}
+
+/**
+ * Orders vertices on the x-axis, and on the y-axis for ties.
+ * @param {{x: number, y: number}} vertexA
+ * @param {{x: number, y: number}} vertexB
+ * @return {number}
+ */
+function verticesCompare(vertexA, vertexB) {
+    var dx = vertexA.x - vertexB.x;
+    return dx !== 0 ? dx : vertexA.y - vertexB.y;
+}
+
+/**
+ * Rotates a vertex in-place by an angle given as its cosine and sine.
+ * @param {Vec} vertex
+ * @param {number} cos
+ * @param {number} sin
+ * @param {number} pointX
+ * @param {number} pointY
+ * @return {void}
+ */
+function verticesRotateVertex(vertex, cos, sin, pointX, pointY) {
+    var dx = vertex.x - pointX,
+        dy = vertex.y - pointY;
+    vertex.x = pointX + (dx * cos - dy * sin);
+    vertex.y = pointY + (dx * sin + dy * cos);
+}
+
+/**
+ * Scales a vertex in-place from a point, which can be the vertex itself.
+ * @param {Vec} vertex
+ * @param {number} scaleX
+ * @param {number} scaleY
+ * @param {Vec} point
+ * @return {void}
+ */
+function verticesScaleVertex(vertex, scaleX, scaleY, point) {
+    var deltaX = vertex.x - point.x,
+        deltaY = vertex.y - point.y;
+    vertex.x = point.x + deltaX * scaleX;
+    vertex.y = point.y + deltaY * scaleY;
+}

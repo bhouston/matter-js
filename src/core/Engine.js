@@ -291,14 +291,7 @@ var Body = require('../body/Body');
         }
         
         for (var i = 0; i < bodiesLength; i++) {
-            var body = bodies[i];
-
-            if (body.isStatic || body.isSleeping)
-                continue;
-
-            // add the resultant force of gravity
-            body.force.y += body.mass * gravity.y * gravityScale;
-            body.force.x += body.mass * gravity.x * gravityScale;
+            engineApplyGravity(bodies[i], gravity.x, gravity.y, gravityScale);
         }
     };
 
@@ -581,3 +574,20 @@ var Body = require('../body/Body');
      */
 
 })();
+
+/**
+ * Adds the force of gravity to a body, unless it is static or sleeping.
+ * @param {BodyShape} body
+ * @param {number} gravityX
+ * @param {number} gravityY
+ * @param {number} gravityScale
+ * @return {void}
+ */
+function engineApplyGravity(body, gravityX, gravityY, gravityScale) {
+    if (body.isStatic || body.isSleeping)
+        return;
+
+    // add the resultant force of gravity
+    body.force.y += body.mass * gravityY * gravityScale;
+    body.force.x += body.mass * gravityX * gravityScale;
+}

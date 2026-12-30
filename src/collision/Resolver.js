@@ -324,10 +324,7 @@ var Bounds = require('../geometry/Bounds');
                 } else {
                     // solve resting collision constraints using Erin Catto's method (GDC08)
                     // impulse constraint tends to 0
-                    var contactNormalImpulse = contact.normalImpulse;
-                    contact.normalImpulse += normalImpulse;
-                    if (contact.normalImpulse > 0) contact.normalImpulse = 0;
-                    normalImpulse = contact.normalImpulse - contactNormalImpulse;
+                    normalImpulse = resolverAccumulateNormal(contact, normalImpulse);
                 }
 
                 // handle high velocity and resting collisions separately
@@ -337,11 +334,7 @@ var Bounds = require('../geometry/Bounds');
                 } else {
                     // solve resting collision constraints using Erin Catto's method (GDC08)
                     // tangent impulse tends to -tangentSpeed or +tangentSpeed
-                    var contactTangentImpulse = contact.tangentImpulse;
-                    contact.tangentImpulse += tangentImpulse;
-                    if (contact.tangentImpulse < -maxFriction) contact.tangentImpulse = -maxFriction;
-                    if (contact.tangentImpulse > maxFriction) contact.tangentImpulse = maxFriction;
-                    tangentImpulse = contact.tangentImpulse - contactTangentImpulse;
+                    tangentImpulse = resolverAccumulateTangent(contact, tangentImpulse, maxFriction);
                 }
 
                 // total impulse from contact
@@ -365,3 +358,31 @@ var Bounds = require('../geometry/Bounds');
     };
 
 })();
+
+/**
+ * Adds a normal impulse to the total of a contact, which never pulls the bodies together.
+ * @param {ContactShape} contact
+ * @param {number} normalImpulse
+ * @return {number} The impulse that remains to be applied
+ */
+function resolverAccumulateNormal(contact, normalImpulse) {
+    var contactNormalImpulse = contact.normalImpulse;
+    contact.normalImpulse += normalImpulse;
+    if (contact.normalImpulse > 0) contact.normalImpulse = 0;
+    return contact.normalImpulse - contactNormalImpulse;
+}
+
+/**
+ * Adds a tangent impulse to the total of a contact, which never exceeds the maximum friction.
+ * @param {ContactShape} contact
+ * @param {number} tangentImpulse
+ * @param {number} maxFriction
+ * @return {number} The impulse that remains to be applied
+ */
+function resolverAccumulateTangent(contact, tangentImpulse, maxFriction) {
+    var contactTangentImpulse = contact.tangentImpulse;
+    contact.tangentImpulse += tangentImpulse;
+    if (contact.tangentImpulse < -maxFriction) contact.tangentImpulse = -maxFriction;
+    if (contact.tangentImpulse > maxFriction) contact.tangentImpulse = maxFriction;
+    return contact.tangentImpulse - contactTangentImpulse;
+}

@@ -189,39 +189,9 @@ var deprecated = Common.deprecated;
         return Grid._createRegion(startCol, endCol, startRow, endRow);
     };
 
-    /**
-     * Creates a region.
-     * @method _createRegion
-     * @deprecated replaced by Matter.Detector
-     * @private
-     * @param {} startCol
-     * @param {} endCol
-     * @param {} startRow
-     * @param {} endRow
-     * @return {} region
-     */
-    Grid._createRegion = function(startCol, endCol, startRow, endRow) {
-        return { 
-            id: startCol + ',' + endCol + ',' + startRow + ',' + endRow,
-            startCol: startCol, 
-            endCol: endCol, 
-            startRow: startRow, 
-            endRow: endRow 
-        };
-    };
+    Grid._createRegion = gridCreateRegion;
 
-    /**
-     * Gets the bucket id at the given position.
-     * @method _getBucketId
-     * @deprecated replaced by Matter.Detector
-     * @private
-     * @param {} column
-     * @param {} row
-     * @return {string} bucket id
-     */
-    Grid._getBucketId = function(column, row) {
-        return 'C' + column + 'R' + row;
-    };
+    Grid._getBucketId = gridGetBucketId;
 
     /**
      * Creates a bucket.
@@ -338,3 +308,37 @@ var deprecated = Common.deprecated;
     };
     
 })();
+
+/**
+ * Creates a region.
+ * @method _createRegion
+ * @deprecated replaced by Matter.Detector
+ * @private
+ * @param {int} startCol
+ * @param {int} endCol
+ * @param {int} startRow
+ * @param {int} endRow
+ * @return {{id: string, startCol: number, endCol: number, startRow: number, endRow: number}} region
+ */
+function gridCreateRegion(startCol, endCol, startRow, endRow) {
+    return { 
+        id: startCol + ',' + endCol + ',' + startRow + ',' + endRow,
+        startCol: startCol, 
+        endCol: endCol, 
+        startRow: startRow, 
+        endRow: endRow 
+    };
+}
+
+/**
+ * Gets the bucket id at the given position.
+ * @method _getBucketId
+ * @deprecated replaced by Matter.Detector
+ * @private
+ * @param {int} column
+ * @param {int} row
+ * @return {string} bucket id
+ */
+function gridGetBucketId(column, row) {
+    return 'C' + column + 'R' + row;
+}

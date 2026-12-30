@@ -273,17 +273,9 @@ var Mouse = require('../core/Mouse');
             height = (bounds.max.y - bounds.min.y) + 2 * padding.y,
             viewHeight = render.canvas.height,
             viewWidth = render.canvas.width,
-            outerRatio = viewWidth / viewHeight,
-            innerRatio = width / height,
-            scaleX = 1,
-            scaleY = 1;
-
-        // find scale factor
-        if (innerRatio > outerRatio) {
-            scaleY = innerRatio / outerRatio;
-        } else {
-            scaleX = outerRatio / innerRatio;
-        }
+            scale = renderViewScale(width, height, viewWidth, viewHeight),
+            scaleX = scale.x,
+            scaleY = scale.y;
 
         // enable bounds
         render.options.hasBounds = true;
@@ -1455,20 +1447,7 @@ var Mouse = require('../core/Mouse');
         timing.elapsedHistory.length = Math.min(timing.elapsedHistory.length, historySize);
     };
 
-    /**
-     * Returns the mean value of the given numbers.
-     * @method _mean
-     * @private
-     * @param {Number[]} values
-     * @return {Number} the mean of given values
-     */
-    var _mean = function(values) {
-        var result = 0;
-        for (var i = 0; i < values.length; i += 1) {
-            result += values[i];
-        }
-        return (result / values.length) || 0;
-    };
+    var _mean = renderMean;
 
     /**
      * @method _createCanvas
@@ -1890,3 +1869,42 @@ var Mouse = require('../core/Mouse');
      */
 
 })();
+
+/**
+ * Returns the mean value of the given numbers.
+ * @method _mean
+ * @private
+ * @param {readonly number[]} values
+ * @return {number} the mean of given values
+ */
+function renderMean(values) {
+    var sum = 0;
+    for (var i = 0; i < values.length; i += 1) {
+        sum += values[i];
+    }
+    return (sum / values.length) || 0;
+}
+
+/**
+ * Returns the factors that extend a region to the aspect ratio of the view.
+ * @param {number} width
+ * @param {number} height
+ * @param {number} viewWidth
+ * @param {number} viewHeight
+ * @return {{x: number, y: number}}
+ */
+function renderViewScale(width, height, viewWidth, viewHeight) {
+    var outerRatio = viewWidth / viewHeight,
+        innerRatio = width / height,
+        scaleX = 1,
+        scaleY = 1;
+
+    // find scale factor
+    if (innerRatio > outerRatio) {
+        scaleY = innerRatio / outerRatio;
+    } else {
+        scaleX = outerRatio / innerRatio;
+    }
+
+    return { x: scaleX, y: scaleY };
+}

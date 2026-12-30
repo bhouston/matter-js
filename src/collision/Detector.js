@@ -143,33 +143,9 @@ var Collision = require('./Collision');
         return collisions;
     };
 
-    /**
-     * Returns `true` if both supplied collision filters will allow a collision to occur.
-     * See `body.collisionFilter` for more information.
-     * @method canCollide
-     * @param {} filterA
-     * @param {} filterB
-     * @return {bool} `true` if collision can occur
-     */
-    Detector.canCollide = function(filterA, filterB) {
-        if (filterA.group === filterB.group && filterA.group !== 0)
-            return filterA.group > 0;
+    Detector.canCollide = detectorCanCollide;
 
-        return (filterA.mask & filterB.category) !== 0 && (filterB.mask & filterA.category) !== 0;
-    };
-
-    /**
-     * The comparison function used in the broadphase algorithm.
-     * Returns the signed delta of the bodies bounds on the x-axis.
-     * @private
-     * @method _sortCompare
-     * @param {body} bodyA
-     * @param {body} bodyB
-     * @return {number} The signed delta used for sorting
-     */
-    Detector._compareBoundsX = function(bodyA, bodyB) {
-        return bodyA.bounds.min.x - bodyB.bounds.min.x;
-    };
+    Detector._compareBoundsX = detectorCompareBoundsX;
 
     /*
     *
@@ -201,3 +177,31 @@ var Collision = require('./Collision');
      */
 
 })();
+
+/**
+ * Returns `true` if both supplied collision filters will allow a collision to occur.
+ * See `body.collisionFilter` for more information.
+ * @method canCollide
+ * @param {{group: number, mask: number, category: number}} filterA
+ * @param {{group: number, mask: number, category: number}} filterB
+ * @return {boolean} `true` if collision can occur
+ */
+function detectorCanCollide(filterA, filterB) {
+    if (filterA.group === filterB.group && filterA.group !== 0)
+        return filterA.group > 0;
+
+    return (filterA.mask & filterB.category) !== 0 && (filterB.mask & filterA.category) !== 0;
+}
+
+/**
+ * The comparison function used in the broadphase algorithm.
+ * Returns the signed delta of the bodies bounds on the x-axis.
+ * @private
+ * @method _sortCompare
+ * @param {{bounds: {min: {x: number}}}} bodyA
+ * @param {{bounds: {min: {x: number}}}} bodyB
+ * @return {number} The signed delta used for sorting
+ */
+function detectorCompareBoundsX(bodyA, bodyB) {
+    return bodyA.bounds.min.x - bodyB.bounds.min.x;
+}

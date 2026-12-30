@@ -197,15 +197,7 @@ module.exports = Common;
         return Object.prototype.toString.call(obj) === '[object Array]';
     };
 
-    /**
-     * Returns true if the object is a function.
-     * @method isFunction
-     * @param {object} obj
-     * @return {boolean} True if the object is a function, otherwise false
-     */
-    Common.isFunction = function(obj) {
-        return typeof obj === "function";
-    };
+    Common.isFunction = commonIsFunction;
 
     /**
      * Returns true if the object is a plain object.
@@ -227,31 +219,9 @@ module.exports = Common;
         return toString.call(obj) === '[object String]';
     };
     
-    /**
-     * Returns the given value clamped between a minimum and maximum value.
-     * @method clamp
-     * @param {number} value
-     * @param {number} min
-     * @param {number} max
-     * @return {number} The value clamped between min and max inclusive
-     */
-    Common.clamp = function(value, min, max) {
-        if (value < min)
-            return min;
-        if (value > max)
-            return max;
-        return value;
-    };
+    Common.clamp = commonClamp;
     
-    /**
-     * Returns the sign of the given value.
-     * @method sign
-     * @param {number} value
-     * @return {number} -1 if negative, +1 if 0 or positive
-     */
-    Common.sign = function(value) {
-        return value < 0 ? -1 : 1;
-    };
+    Common.sign = commonSign;
     
     /**
      * Returns the current timestamp since the time origin (e.g. from page load).
@@ -284,14 +254,12 @@ module.exports = Common;
      * @return {number} A random number between min and max inclusive
      */
     Common.random = function(min, max) {
-        min = (typeof min !== "undefined") ? min : 0;
-        max = (typeof max !== "undefined") ? max : 1;
-        return min + _seededRandom() * (max - min);
+        return commonRandom(_seededRandom(), min, max);
     };
 
     var _seededRandom = function() {
         // https://en.wikipedia.org/wiki/Linear_congruential_generator
-        Common._seed = (Common._seed * 9301 + 49297) % 233280;
+        Common._seed = commonNextSeed(Common._seed);
         return Common._seed / 233280;
     };
 
@@ -611,3 +579,61 @@ module.exports = Common;
         return decomp;
     };
 })();
+
+/**
+ * Returns true if the object is a function.
+ * @method isFunction
+ * @param {unknown} obj
+ * @return {boolean} True if the object is a function, otherwise false
+ */
+function commonIsFunction(obj) {
+    return typeof obj === "function";
+}
+
+/**
+ * Returns the given value clamped between a minimum and maximum value.
+ * @method clamp
+ * @param {number} value
+ * @param {number} min
+ * @param {number} max
+ * @return {number} The value clamped between min and max inclusive
+ */
+function commonClamp(value, min, max) {
+    if (value < min)
+        return min;
+    if (value > max)
+        return max;
+    return value;
+}
+
+/**
+ * Returns the sign of the given value.
+ * @method sign
+ * @param {number} value
+ * @return {number} -1 if negative, +1 if 0 or positive
+ */
+function commonSign(value) {
+    return value < 0 ? -1 : 1;
+}
+
+/**
+ * Maps a value from 0 to 1 to the range between a minimum and a maximum value inclusive.
+ * @param {number} [min]
+ * @param {number} [max]
+ * @return {number} A random number between min and max inclusive
+ * @param {number} value
+ */
+function commonRandom(value, min, max) {
+    var from = (typeof min !== "undefined") ? min : 0,
+        to = (typeof max !== "undefined") ? max : 1;
+    return from + value * (to - from);
+}
+
+/**
+ * Returns the next state of the seeded random generator.
+ * @param {int} seed
+ * @return {int} An integer from 0 to 233279
+ */
+function commonNextSeed(seed) {
+    return (seed * 9301 + 49297) % 233280;
+}

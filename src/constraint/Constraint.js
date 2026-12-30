@@ -56,7 +56,7 @@ var Common = require('../core/Common');
         constraint.id = constraint.id || Common.nextId();
         constraint.label = constraint.label || 'Constraint';
         constraint.type = 'constraint';
-        constraint.stiffness = constraint.stiffness || (constraint.length > 0 ? 1 : 0.7);
+        constraint.stiffness = constraintDefaultStiffness(constraint.stiffness, constraint.length);
         constraint.damping = constraint.damping || 0;
         constraint.angularStiffness = constraint.angularStiffness || 0;
         constraint.angleA = constraint.bodyA ? constraint.bodyA.angle : constraint.angleA;
@@ -305,62 +305,11 @@ var Common = require('../core/Common');
         }
     };
 
-    /**
-     * Returns the world-space position of `constraint.pointA`, accounting for `constraint.bodyA`.
-     * @method pointAWorld
-     * @param {constraint} constraint
-     * @returns {vector} the world-space position
-     */
-    Constraint.pointAWorld = function(constraint) {
-        return {
-            x: (constraint.bodyA ? constraint.bodyA.position.x : 0) 
-                + (constraint.pointA ? constraint.pointA.x : 0),
-            y: (constraint.bodyA ? constraint.bodyA.position.y : 0) 
-                + (constraint.pointA ? constraint.pointA.y : 0)
-        };
-    };
+    Constraint.pointAWorld = constraintPointAWorld;
 
-    /**
-     * Returns the world-space position of `constraint.pointB`, accounting for `constraint.bodyB`.
-     * @method pointBWorld
-     * @param {constraint} constraint
-     * @returns {vector} the world-space position
-     */
-    Constraint.pointBWorld = function(constraint) {
-        return {
-            x: (constraint.bodyB ? constraint.bodyB.position.x : 0) 
-                + (constraint.pointB ? constraint.pointB.x : 0),
-            y: (constraint.bodyB ? constraint.bodyB.position.y : 0) 
-                + (constraint.pointB ? constraint.pointB.y : 0)
-        };
-    };
+    Constraint.pointBWorld = constraintPointBWorld;
 
-    /**
-     * Returns the current length of the constraint. 
-     * This is the distance between both of the constraint's end points.
-     * See `constraint.length` for the target rest length.
-     * @method currentLength
-     * @param {constraint} constraint
-     * @returns {number} the current length
-     */
-    Constraint.currentLength = function(constraint) {
-        var pointAX = (constraint.bodyA ? constraint.bodyA.position.x : 0) 
-            + (constraint.pointA ? constraint.pointA.x : 0);
-
-        var pointAY = (constraint.bodyA ? constraint.bodyA.position.y : 0) 
-            + (constraint.pointA ? constraint.pointA.y : 0);
-
-        var pointBX = (constraint.bodyB ? constraint.bodyB.position.x : 0) 
-            + (constraint.pointB ? constraint.pointB.x : 0);
-            
-        var pointBY = (constraint.bodyB ? constraint.bodyB.position.y : 0) 
-            + (constraint.pointB ? constraint.pointB.y : 0);
-
-        var deltaX = pointAX - pointBX;
-        var deltaY = pointAY - pointBY;
-
-        return Math.sqrt(deltaX * deltaX + deltaY * deltaY);
-    };
+    Constraint.currentLength = constraintCurrentLength;
 
     /*
     *
@@ -513,3 +462,70 @@ var Common = require('../core/Common');
      */
 
 })();
+
+/**
+ * Returns the world-space position of `constraint.pointA`, accounting for `constraint.bodyA`.
+ * @method pointAWorld
+ * @param {{bodyA?: {position: {x: number, y: number}} | null, pointA?: {x: number, y: number} | null}} constraint
+ * @return {{x: number, y: number}} the world-space position
+ */
+function constraintPointAWorld(constraint) {
+    return {
+        x: (constraint.bodyA ? constraint.bodyA.position.x : 0) 
+            + (constraint.pointA ? constraint.pointA.x : 0),
+        y: (constraint.bodyA ? constraint.bodyA.position.y : 0) 
+            + (constraint.pointA ? constraint.pointA.y : 0)
+    };
+}
+
+/**
+ * Returns the world-space position of `constraint.pointB`, accounting for `constraint.bodyB`.
+ * @method pointBWorld
+ * @param {{bodyB?: {position: {x: number, y: number}} | null, pointB?: {x: number, y: number} | null}} constraint
+ * @return {{x: number, y: number}} the world-space position
+ */
+function constraintPointBWorld(constraint) {
+    return {
+        x: (constraint.bodyB ? constraint.bodyB.position.x : 0) 
+            + (constraint.pointB ? constraint.pointB.x : 0),
+        y: (constraint.bodyB ? constraint.bodyB.position.y : 0) 
+            + (constraint.pointB ? constraint.pointB.y : 0)
+    };
+}
+
+/**
+ * Returns the current length of the constraint. 
+ * This is the distance between both of the constraint's end points.
+ * See `constraint.length` for the target rest length.
+ * @method currentLength
+ * @param {{bodyA?: {position: {x: number, y: number}} | null, bodyB?: {position: {x: number, y: number}} | null, pointA?: {x: number, y: number} | null, pointB?: {x: number, y: number} | null}} constraint
+ * @return {number} the current length
+ */
+function constraintCurrentLength(constraint) {
+    var pointAX = (constraint.bodyA ? constraint.bodyA.position.x : 0) 
+        + (constraint.pointA ? constraint.pointA.x : 0);
+
+    var pointAY = (constraint.bodyA ? constraint.bodyA.position.y : 0) 
+        + (constraint.pointA ? constraint.pointA.y : 0);
+
+    var pointBX = (constraint.bodyB ? constraint.bodyB.position.x : 0) 
+        + (constraint.pointB ? constraint.pointB.x : 0);
+        
+    var pointBY = (constraint.bodyB ? constraint.bodyB.position.y : 0) 
+        + (constraint.pointB ? constraint.pointB.y : 0);
+
+    var deltaX = pointAX - pointBX;
+    var deltaY = pointAY - pointBY;
+
+    return Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+}
+
+/**
+ * Returns the given stiffness, or the default for a constraint of the given length.
+ * @param {number | undefined} stiffness
+ * @param {number} length
+ * @return {number}
+ */
+function constraintDefaultStiffness(stiffness, length) {
+    return stiffness || (length > 0 ? 1 : 0.7);
+}

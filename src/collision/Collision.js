@@ -184,8 +184,6 @@ var Pair = require('./Pair');
             overlapMin = Number.MAX_VALUE,
             overlapAxisNumber = 0,
             overlap,
-            overlapAB,
-            overlapBA,
             dot,
             i,
             j;
@@ -219,9 +217,7 @@ var Pair = require('./Pair');
                 }
             }
 
-            overlapAB = maxA - minB;
-            overlapBA = maxB - minA;
-            overlap = overlapAB < overlapBA ? overlapAB : overlapBA;
+            overlap = collisionIntervalOverlap(minA, maxA, minB, maxB);
 
             if (overlap < overlapMin) {
                 overlapMin = overlap;
@@ -255,24 +251,10 @@ var Pair = require('./Pair');
             bodyAPositionY = bodyA.position.y,
             normalX = normal.x * direction,
             normalY = normal.y * direction,
-            vertexA = vertices[0],
-            vertexB = vertexA,
-            nearestDistance = normalX * (bodyAPositionX - vertexB.x) + normalY * (bodyAPositionY - vertexB.y),
-            vertexC,
-            distance,
-            j;
-
-        // find deepest vertex relative to the axis
-        for (j = 1; j < verticesLength; j += 1) {
-            vertexB = vertices[j];
-            distance = normalX * (bodyAPositionX - vertexB.x) + normalY * (bodyAPositionY - vertexB.y);
-
-            // convex hill-climbing
-            if (distance < nearestDistance) {
-                nearestDistance = distance;
-                vertexA = vertexB;
-            }
-        }
+            vertexA = vertices[collisionNearestVertex(vertices, normalX, normalY, bodyAPositionX, bodyAPositionY)],
+            vertexB,
+            nearestDistance,
+            vertexC;
 
         // measure next vertex
         vertexC = vertices[(verticesLength + vertexA.index - 1) % verticesLength];
@@ -401,3 +383,44 @@ var Pair = require('./Pair');
      */
 
 })();
+
+/**
+ * Returns the overlap of two intervals. It is not positive if a gap separates them or they touch.
+ * @param {number} minA
+ * @param {number} maxA
+ * @param {number} minB
+ * @param {number} maxB
+ * @return {number}
+ */
+function collisionIntervalOverlap(minA, maxA, minB, maxB) {
+    var overlapAB = maxA - minB,
+        overlapBA = maxB - minA;
+    return overlapAB < overlapBA ? overlapAB : overlapBA;
+}
+
+/**
+ * Returns the index of the first vertex with the smallest distance to a position along a normal.
+ * @param {readonly {x: number, y: number}[]} vertices
+ * @param {number} normalX
+ * @param {number} normalY
+ * @param {number} positionX
+ * @param {number} positionY
+ * @return {int}
+ */
+function collisionNearestVertex(vertices, normalX, normalY, positionX, positionY) {
+    var nearest = 0,
+        nearestDistance = normalX * (positionX - vertices[0].x) + normalY * (positionY - vertices[0].y);
+
+    // find deepest vertex relative to the axis
+    for (var j = 1; j < vertices.length; j += 1) {
+        var distance = normalX * (positionX - vertices[j].x) + normalY * (positionY - vertices[j].y);
+
+        // convex hill-climbing
+        if (distance < nearestDistance) {
+            nearestDistance = distance;
+            nearest = j;
+        }
+    }
+
+    return nearest;
+}

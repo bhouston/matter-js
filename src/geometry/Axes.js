@@ -53,12 +53,21 @@ var Common = require('../core/Common');
             sin = Math.sin(angle);
 
         for (var i = 0; i < axes.length; i++) {
-            var axis = axes[i],
-                xx;
-            xx = axis.x * cos - axis.y * sin;
-            axis.y = axis.x * sin + axis.y * cos;
-            axis.x = xx;
+            axesRotateAxis(axes[i], cos, sin);
         }
     };
 
 })();
+
+/**
+ * Rotates an axis in-place by an angle given as its cosine and sine.
+ * @param {Vec} axis
+ * @param {number} cos
+ * @param {number} sin
+ * @return {void}
+ */
+function axesRotateAxis(axis, cos, sin) {
+    var xx = axis.x * cos - axis.y * sin;
+    axis.y = axis.x * sin + axis.y * cos;
+    axis.x = xx;
+}

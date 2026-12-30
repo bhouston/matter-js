@@ -103,32 +103,42 @@ var Common = require('./Common');
     Sleeping.set = function(body, isSleeping) {
         var wasSleeping = body.isSleeping;
 
+        sleepingSetState(body, isSleeping);
+
         if (isSleeping) {
-            body.isSleeping = true;
-            body.sleepCounter = body.sleepThreshold;
-
-            body.positionImpulse.x = 0;
-            body.positionImpulse.y = 0;
-
-            body.positionPrev.x = body.position.x;
-            body.positionPrev.y = body.position.y;
-
-            body.anglePrev = body.angle;
-            body.speed = 0;
-            body.angularSpeed = 0;
-            body.motion = 0;
-
             if (!wasSleeping) {
                 Events.trigger(body, 'sleepStart');
             }
-        } else {
-            body.isSleeping = false;
-            body.sleepCounter = 0;
-
-            if (wasSleeping) {
-                Events.trigger(body, 'sleepEnd');
-            }
+        } else if (wasSleeping) {
+            Events.trigger(body, 'sleepEnd');
         }
     };
 
 })();
+
+/**
+ * Sets the state of a body that sleeps or is awake. A sleeping body does not move.
+ * @param {BodyShape} body
+ * @param {boolean} isSleeping
+ * @return {void}
+ */
+function sleepingSetState(body, isSleeping) {
+    if (isSleeping) {
+        body.isSleeping = true;
+        body.sleepCounter = body.sleepThreshold;
+
+        body.positionImpulse.x = 0;
+        body.positionImpulse.y = 0;
+
+        body.positionPrev.x = body.position.x;
+        body.positionPrev.y = body.position.y;
+
+        body.anglePrev = body.angle;
+        body.speed = 0;
+        body.angularSpeed = 0;
+        body.motion = 0;
+    } else {
+        body.isSleeping = false;
+        body.sleepCounter = 0;
+    }
+}

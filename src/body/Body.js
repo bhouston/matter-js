@@ -302,21 +302,7 @@ var Axes = require('../geometry/Axes');
         }
     };
 
-    /**
-     * Sets the mass of the body. Inverse mass, density and inertia are automatically updated to reflect the change.
-     * @method setMass
-     * @param {body} body
-     * @param {number} mass
-     */
-    Body.setMass = function(body, mass) {
-        var moment = body.inertia / (body.mass / 6);
-        body.inertia = moment * (mass / 6);
-        body.inverseInertia = 1 / body.inertia;
-
-        body.mass = mass;
-        body.inverseMass = 1 / body.mass;
-        body.density = body.mass / body.area;
-    };
+    Body.setMass = bodySetMass;
 
     /**
      * Sets the density of the body. Mass and inertia are automatically updated to reflect the change.
@@ -329,17 +315,7 @@ var Axes = require('../geometry/Axes');
         body.density = density;
     };
 
-    /**
-     * Sets the moment of inertia of the body. This is the second moment of area in two dimensions.
-     * Inverse inertia is automatically updated to reflect the change. Mass is not changed.
-     * @method setInertia
-     * @param {body} body
-     * @param {number} inertia
-     */
-    Body.setInertia = function(body, inertia) {
-        body.inertia = inertia;
-        body.inverseInertia = 1 / body.inertia;
-    };
+    Body.setInertia = bodySetInertia;
 
     /**
      * Sets the body's vertices and updates body properties accordingly, including inertia, area and mass (with respect to `body.density`).
@@ -448,30 +424,7 @@ var Axes = require('../geometry/Axes');
         Body.setPosition(body, total.centre);
     };
 
-    /**
-     * Set the centre of mass of the body. 
-     * The `centre` is a vector in world-space unless `relative` is set, in which case it is a translation.
-     * The centre of mass is the point the body rotates about and can be used to simulate non-uniform density.
-     * This is equal to moving `body.position` but not the `body.vertices`.
-     * Invalid if the `centre` falls outside the body's convex hull.
-     * @method setCentre
-     * @param {body} body
-     * @param {vector} centre
-     * @param {bool} relative
-     */
-    Body.setCentre = function(body, centre, relative) {
-        if (!relative) {
-            body.positionPrev.x = centre.x - (body.position.x - body.positionPrev.x);
-            body.positionPrev.y = centre.y - (body.position.y - body.positionPrev.y);
-            body.position.x = centre.x;
-            body.position.y = centre.y;
-        } else {
-            body.positionPrev.x += centre.x;
-            body.positionPrev.y += centre.y;
-            body.position.x += centre.x;
-            body.position.y += centre.y;
-        }
-    };
+    Body.setCentre = bodySetCentre;
 
     /**
      * Sets the position of the body. By default velocity is unchanged.
@@ -543,11 +496,7 @@ var Axes = require('../geometry/Axes');
      * @param {vector} velocity
      */
     Body.setVelocity = function(body, velocity) {
-        var timeScale = body.deltaTime / Body._baseDelta;
-        body.positionPrev.x = body.position.x - velocity.x * timeScale;
-        body.positionPrev.y = body.position.y - velocity.y * timeScale;
-        body.velocity.x = (body.position.x - body.positionPrev.x) / timeScale;
-        body.velocity.y = (body.position.y - body.positionPrev.y) / timeScale;
+        bodySetVelocity(body, velocity, body.deltaTime / Body._baseDelta);
         body.speed = Vector.magnitude(body.velocity);
     };
 
@@ -558,12 +507,7 @@ var Axes = require('../geometry/Axes');
      * @return {vector} velocity
      */
     Body.getVelocity = function(body) {
-        var timeScale = Body._baseDelta / body.deltaTime;
-
-        return {
-            x: (body.position.x - body.positionPrev.x) * timeScale,
-            y: (body.position.y - body.positionPrev.y) * timeScale
-        };
+        return bodyGetVelocity(body, Body._baseDelta);
     };
 
     /**
@@ -596,10 +540,7 @@ var Axes = require('../geometry/Axes');
      * @param {number} velocity
      */
     Body.setAngularVelocity = function(body, velocity) {
-        var timeScale = body.deltaTime / Body._baseDelta;
-        body.anglePrev = body.angle - velocity * timeScale;
-        body.angularVelocity = (body.angle - body.anglePrev) / timeScale;
-        body.angularSpeed = Math.abs(body.angularVelocity);
+        bodySetAngularVelocity(body, velocity, body.deltaTime / Body._baseDelta);
     };
 
     /**
@@ -609,7 +550,7 @@ var Axes = require('../geometry/Axes');
      * @return {number} angular velocity
      */
     Body.getAngularVelocity = function(body) {
-        return (body.angle - body.anglePrev) * Body._baseDelta / body.deltaTime;
+        return bodyGetAngularVelocity(body, Body._baseDelta);
     };
 
     /**
@@ -620,7 +561,7 @@ var Axes = require('../geometry/Axes');
      * @return {number} angular speed
      */
     Body.getAngularSpeed = function(body) {
-        return Math.abs(Body.getAngularVelocity(body));
+        return bodyGetAngularSpeed(body, Body._baseDelta);
     };
 
     /**
@@ -748,7 +689,7 @@ var Axes = require('../geometry/Axes');
         deltaTime = (typeof deltaTime !== 'undefined' ? deltaTime : (1000 / 60)) * body.timeScale;
 
         var deltaTimeSquared = deltaTime * deltaTime,
-            correction = Body._timeCorrection ? deltaTime / (body.deltaTime || deltaTime) : 1;
+            correction = Body._timeCorrection ? bodyTimeCorrection(deltaTime, body.deltaTime) : 1;
 
         // from the previous step
         var frictionAir = 1 - body.frictionAir * (deltaTime / Common._baseDelta),
@@ -756,8 +697,8 @@ var Axes = require('../geometry/Axes');
             velocityPrevY = (body.position.y - body.positionPrev.y) * correction;
 
         // update velocity with Verlet integration
-        body.velocity.x = (velocityPrevX * frictionAir) + (body.force.x / body.mass) * deltaTimeSquared;
-        body.velocity.y = (velocityPrevY * frictionAir) + (body.force.y / body.mass) * deltaTimeSquared;
+        body.velocity.x = bodyIntegrateVelocity(velocityPrevX, frictionAir, body.force.x, body.mass, deltaTimeSquared);
+        body.velocity.y = bodyIntegrateVelocity(velocityPrevY, frictionAir, body.force.y, body.mass, deltaTimeSquared);
 
         body.positionPrev.x = body.position.x;
         body.positionPrev.y = body.position.y;
@@ -799,42 +740,11 @@ var Axes = require('../geometry/Axes');
      * @param {body} body
      */
     Body.updateVelocities = function(body) {
-        var timeScale = Body._baseDelta / body.deltaTime,
-            bodyVelocity = body.velocity;
-
-        bodyVelocity.x = (body.position.x - body.positionPrev.x) * timeScale;
-        bodyVelocity.y = (body.position.y - body.positionPrev.y) * timeScale;
-        body.speed = Math.sqrt((bodyVelocity.x * bodyVelocity.x) + (bodyVelocity.y * bodyVelocity.y));
-
-        body.angularVelocity = (body.angle - body.anglePrev) * timeScale;
-        body.angularSpeed = Math.abs(body.angularVelocity);
+        bodyUpdateVelocities(body, Body._baseDelta / body.deltaTime);
+        body.speed = Vector.magnitude(body.velocity);
     };
 
-    /**
-     * Applies the `force` to the `body` from the force origin `position` in world-space, over a single timestep, including applying any resulting angular torque.
-     * 
-     * Forces are useful for effects like gravity, wind or rocket thrust, but can be difficult in practice when precise control is needed. In these cases see `Body.setVelocity` and `Body.setPosition` as an alternative.
-     * 
-     * The force from this function is only applied once for the duration of a single timestep, in other words the duration depends directly on the current engine update `delta` and the rate of calls to this function.
-     * 
-     * Therefore to account for time, you should apply the force constantly over as many engine updates as equivalent to the intended duration.
-     * 
-     * If all or part of the force duration is some fraction of a timestep, first multiply the force by `duration / timestep`.
-     * 
-     * The force origin `position` in world-space must also be specified. Passing `body.position` will result in zero angular effect as the force origin would be at the centre of mass.
-     * 
-     * The `body` will take time to accelerate under a force, the resulting effect depends on duration of the force, the body mass and other forces on the body including friction combined.
-     * @method applyForce
-     * @param {body} body
-     * @param {vector} position The force origin in world-space. Pass `body.position` to avoid angular torque.
-     * @param {vector} force
-     */
-    Body.applyForce = function(body, position, force) {
-        var offset = { x: position.x - body.position.x, y: position.y - body.position.y };
-        body.force.x += force.x;
-        body.force.y += force.y;
-        body.torque += offset.x * force.y - offset.y * force.x;
-    };
+    Body.applyForce = bodyApplyForce;
 
     /**
      * Returns the sums of the properties of all compound parts of the parent body.
@@ -1483,3 +1393,188 @@ var Axes = require('../geometry/Axes');
      */
 
 })();
+
+/**
+ * Sets the mass of the body. Inverse mass, density and inertia are automatically updated to reflect the change.
+ * @method setMass
+ * @param {BodyShape} body
+ * @param {number} mass
+ * @return {void}
+ */
+function bodySetMass(body, mass) {
+    var moment = body.inertia / (body.mass / 6);
+    body.inertia = moment * (mass / 6);
+    body.inverseInertia = 1 / body.inertia;
+
+    body.mass = mass;
+    body.inverseMass = 1 / body.mass;
+    body.density = body.mass / body.area;
+}
+
+/**
+ * Sets the moment of inertia of the body. This is the second moment of area in two dimensions.
+ * Inverse inertia is automatically updated to reflect the change. Mass is not changed.
+ * @method setInertia
+ * @param {BodyShape} body
+ * @param {number} inertia
+ * @return {void}
+ */
+function bodySetInertia(body, inertia) {
+    body.inertia = inertia;
+    body.inverseInertia = 1 / body.inertia;
+}
+
+/**
+ * Set the centre of mass of the body. 
+ * The `centre` is a vector in world-space unless `relative` is set, in which case it is a translation.
+ * The centre of mass is the point the body rotates about and can be used to simulate non-uniform density.
+ * This is equal to moving `body.position` but not the `body.vertices`.
+ * Invalid if the `centre` falls outside the body's convex hull.
+ * @method setCentre
+ * @param {BodyShape} body
+ * @param {Vec} centre
+ * @param {boolean} relative
+ * @return {void}
+ */
+function bodySetCentre(body, centre, relative) {
+    if (!relative) {
+        body.positionPrev.x = centre.x - (body.position.x - body.positionPrev.x);
+        body.positionPrev.y = centre.y - (body.position.y - body.positionPrev.y);
+        body.position.x = centre.x;
+        body.position.y = centre.y;
+    } else {
+        body.positionPrev.x += centre.x;
+        body.positionPrev.y += centre.y;
+        body.position.x += centre.x;
+        body.position.y += centre.y;
+    }
+}
+
+/**
+ * Sets the current linear velocity of the body for a time scale relative to `Body._baseDelta`.
+ * @param {BodyShape} body
+ * @param {Vec} velocity
+ * @param {number} timeScale
+ * @return {void}
+ */
+function bodySetVelocity(body, velocity, timeScale) {
+    body.positionPrev.x = body.position.x - velocity.x * timeScale;
+    body.positionPrev.y = body.position.y - velocity.y * timeScale;
+    body.velocity.x = (body.position.x - body.positionPrev.x) / timeScale;
+    body.velocity.y = (body.position.y - body.positionPrev.y) / timeScale;
+}
+
+/**
+ * Gets the current linear velocity of the body, in units per `baseDelta`.
+ * @param {{deltaTime: number, position: {x: number, y: number}, positionPrev: {x: number, y: number}}} body
+ * @return {{x: number, y: number}} velocity
+ * @param {number} baseDelta
+ */
+function bodyGetVelocity(body, baseDelta) {
+    var timeScale = baseDelta / body.deltaTime;
+
+    return {
+        x: (body.position.x - body.positionPrev.x) * timeScale,
+        y: (body.position.y - body.positionPrev.y) * timeScale
+    };
+}
+
+/**
+ * Sets the current rotational velocity of the body for a time scale relative to `Body._baseDelta`.
+ * @param {BodyShape} body
+ * @param {number} velocity
+ * @param {number} timeScale
+ * @return {void}
+ */
+function bodySetAngularVelocity(body, velocity, timeScale) {
+    body.anglePrev = body.angle - velocity * timeScale;
+    body.angularVelocity = (body.angle - body.anglePrev) / timeScale;
+    body.angularSpeed = Math.abs(body.angularVelocity);
+}
+
+/**
+ * Gets the current rotational velocity of the body, in radians per `baseDelta`.
+ * @param {{deltaTime: number, angle: number, anglePrev: number}} body
+ * @return {number} angular velocity
+ * @param {number} baseDelta
+ */
+function bodyGetAngularVelocity(body, baseDelta) {
+    return (body.angle - body.anglePrev) * baseDelta / body.deltaTime;
+}
+
+/**
+ * Gets the current rotational speed of the body, in radians per `baseDelta`.
+ * @param {{deltaTime: number, angle: number, anglePrev: number}} body
+ * @return {number} angular speed
+ * @param {number} baseDelta
+ */
+function bodyGetAngularSpeed(body, baseDelta) {
+    return Math.abs(bodyGetAngularVelocity(body, baseDelta));
+}
+
+/**
+ * Updates the velocities and speeds of the body from its last movement for a given time scale.
+ * @param {BodyShape} body
+ * @param {number} timeScale
+ * @return {void}
+ */
+function bodyUpdateVelocities(body, timeScale) {
+    var bodyVelocity = body.velocity;
+
+    bodyVelocity.x = (body.position.x - body.positionPrev.x) * timeScale;
+    bodyVelocity.y = (body.position.y - body.positionPrev.y) * timeScale;
+
+    body.angularVelocity = (body.angle - body.anglePrev) * timeScale;
+    body.angularSpeed = Math.abs(body.angularVelocity);
+}
+
+/**
+ * Applies the `force` to the `body` from the force origin `position` in world-space, over a single timestep, including applying any resulting angular torque.
+ * 
+ * Forces are useful for effects like gravity, wind or rocket thrust, but can be difficult in practice when precise control is needed. In these cases see `Body.setVelocity` and `Body.setPosition` as an alternative.
+ * 
+ * The force from this function is only applied once for the duration of a single timestep, in other words the duration depends directly on the current engine update `delta` and the rate of calls to this function.
+ * 
+ * Therefore to account for time, you should apply the force constantly over as many engine updates as equivalent to the intended duration.
+ * 
+ * If all or part of the force duration is some fraction of a timestep, first multiply the force by `duration / timestep`.
+ * 
+ * The force origin `position` in world-space must also be specified. Passing `body.position` will result in zero angular effect as the force origin would be at the centre of mass.
+ * 
+ * The `body` will take time to accelerate under a force, the resulting effect depends on duration of the force, the body mass and other forces on the body including friction combined.
+ * @method applyForce
+ * @param {BodyShape} body
+ * @param {Vec} position The force origin in world-space. Pass `body.position` to avoid angular torque.
+ * @param {Vec} force
+ * @return {void}
+ */
+function bodyApplyForce(body, position, force) {
+    var offsetX = position.x - body.position.x,
+        offsetY = position.y - body.position.y;
+    body.force.x += force.x;
+    body.force.y += force.y;
+    body.torque += offsetX * force.y - offsetY * force.x;
+}
+
+/**
+ * Returns the factor that converts the last movement of a body to the current time step.
+ * @param {number} deltaTime The current time step
+ * @param {number} lastDeltaTime The last time step, or `0` if there is none
+ * @return {number}
+ */
+function bodyTimeCorrection(deltaTime, lastDeltaTime) {
+    return deltaTime / (lastDeltaTime || deltaTime);
+}
+
+/**
+ * Integrates one component of the velocity over a time step.
+ * @param {number} velocityPrev
+ * @param {number} frictionAir The factor that air friction leaves of the velocity
+ * @param {number} force
+ * @param {number} mass
+ * @param {number} deltaTimeSquared
+ * @return {number}
+ */
+function bodyIntegrateVelocity(velocityPrev, frictionAir, force, mass, deltaTimeSquared) {
+    return (velocityPrev * frictionAir) + (force / mass) * deltaTimeSquared;
+}

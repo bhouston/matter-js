@@ -141,31 +141,9 @@ var Common = require('../core/Common');
         mouse.wheelDelta = 0;
     };
 
-    /**
-     * Sets the mouse position offset.
-     * @method setOffset
-     * @param {mouse} mouse
-     * @param {vector} offset
-     */
-    Mouse.setOffset = function(mouse, offset) {
-        mouse.offset.x = offset.x;
-        mouse.offset.y = offset.y;
-        mouse.position.x = mouse.absolute.x * mouse.scale.x + mouse.offset.x;
-        mouse.position.y = mouse.absolute.y * mouse.scale.y + mouse.offset.y;
-    };
+    Mouse.setOffset = mouseSetOffset;
 
-    /**
-     * Sets the mouse position scale.
-     * @method setScale
-     * @param {mouse} mouse
-     * @param {vector} scale
-     */
-    Mouse.setScale = function(mouse, scale) {
-        mouse.scale.x = scale.x;
-        mouse.scale.y = scale.y;
-        mouse.position.x = mouse.absolute.x * mouse.scale.x + mouse.offset.x;
-        mouse.position.y = mouse.absolute.y * mouse.scale.y + mouse.offset.y;
-    };
+    Mouse.setScale = mouseSetScale;
     
     /**
      * Gets the mouse position relative to an element given a screen pixel ratio.
@@ -199,3 +177,31 @@ var Common = require('../core/Common');
     };
 
 })();
+
+/**
+ * Sets the mouse position offset.
+ * @method setOffset
+ * @param {MouseShape} mouse
+ * @param {Vec} offset
+ * @return {void}
+ */
+function mouseSetOffset(mouse, offset) {
+    mouse.offset.x = offset.x;
+    mouse.offset.y = offset.y;
+    mouse.position.x = mouse.absolute.x * mouse.scale.x + mouse.offset.x;
+    mouse.position.y = mouse.absolute.y * mouse.scale.y + mouse.offset.y;
+}
+
+/**
+ * Sets the mouse position scale.
+ * @method setScale
+ * @param {MouseShape} mouse
+ * @param {Vec} scale
+ * @return {void}
+ */
+function mouseSetScale(mouse, scale) {
+    mouse.scale.x = scale.x;
+    mouse.scale.y = scale.y;
+    mouse.position.x = mouse.absolute.x * mouse.scale.x + mouse.offset.x;
+    mouse.position.y = mouse.absolute.y * mouse.scale.y + mouse.offset.y;
+}

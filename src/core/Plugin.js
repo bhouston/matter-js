@@ -63,7 +63,7 @@ var Common = require('./Common');
      * @return {string} Pretty printed plugin name and version.
      */
     Plugin.toString = function(plugin) {
-        return typeof plugin === 'string' ? plugin : (plugin.name || 'anonymous') + '@' + (plugin.version || plugin.range || '0.0.0');
+        return typeof plugin === 'string' ? plugin : pluginDescribe(plugin);
     };
 
     /**
@@ -80,16 +80,7 @@ var Common = require('./Common');
         return obj && obj.name && obj.version && obj.install;
     };
 
-    /**
-     * Returns `true` if a plugin with the given `name` been installed on `module`.
-     * @method isUsed
-     * @param module {} The module.
-     * @param name {string} The plugin name.
-     * @return {boolean} `true` if a plugin with the given `name` been installed on `module`, otherwise `false`.
-     */
-    Plugin.isUsed = function(module, name) {
-        return module.used.indexOf(name) > -1;
-    };
+    Plugin.isUsed = pluginIsUsed;
 
     /**
      * Returns `true` if `plugin.for` is applicable to `module` by comparing against `module.name` and `module.version`.
@@ -296,7 +287,7 @@ var Common = require('./Common');
             patch: patch,
             parts: [major, minor, patch],
             prerelease: parts[7],
-            number: major * 1e8 + minor * 1e4 + patch
+            number: pluginVersionNumber(major, minor, patch)
         };
     };
 
@@ -320,32 +311,75 @@ var Common = require('./Common');
                 return true;
             }
 
-            if (r.operator === '>') {
-                return v.number > r.number;
-            }
-
-            if (r.operator === '>=') {
-                return v.number >= r.number;
-            }
-
-            if (r.operator === '~') {
-                return v.major === r.major && v.minor === r.minor && v.patch >= r.patch;
-            }
-
-            if (r.operator === '^') {
-                if (r.major > 0) {
-                    return v.major === r.major && v.number >= r.number;
-                }
-
-                if (r.minor > 0) {
-                    return v.minor === r.minor && v.patch >= r.patch;
-                }
-
-                return v.patch === r.patch;
-            }
+            return pluginSatisfiesRange(v, r);
         }
 
         return version === range || version === '*';
     };
 
 })();
+
+/**
+ * Returns `true` if a plugin with the given `name` been installed on `module`.
+ * @method isUsed
+ * @param {{used: readonly string[]}} module {} The module.
+ * @param {string} name {string} The plugin name.
+ * @return {boolean} `true` if a plugin with the given `name` been installed on `module`, otherwise `false`.
+ */
+function pluginIsUsed(module, name) {
+    return module.used.indexOf(name) > -1;
+}
+
+/**
+ * Returns the name and the version of a plugin, separated by an at sign.
+ * @param {{name?: string, version?: string, range?: string}} plugin
+ * @return {string}
+ */
+function pluginDescribe(plugin) {
+    return (plugin.name || 'anonymous') + '@' + (plugin.version || plugin.range || '0.0.0');
+}
+
+/**
+ * Returns a number that orders versions.
+ * @param {int} major
+ * @param {int} minor
+ * @param {int} patch
+ * @return {number}
+ */
+function pluginVersionNumber(major, minor, patch) {
+    return major * 1e8 + minor * 1e4 + patch;
+}
+
+/**
+ * Returns `true` if the version `v` satisfies the range `r` with an operator `>`, `>=`, `~` or `^`.
+ * @param {{major: number, minor: number, patch: number, number: number}} v
+ * @param {{operator: string, major: number, minor: number, patch: number, number: number}} r
+ * @return {boolean}
+ */
+function pluginSatisfiesRange(v, r) {
+    if (r.operator === '>') {
+        return v.number > r.number;
+    }
+
+    if (r.operator === '>=') {
+        return v.number >= r.number;
+    }
+
+    if (r.operator === '~') {
+        return v.major === r.major && v.minor === r.minor && v.patch >= r.patch;
+    }
+
+    if (r.operator === '^') {
+        if (r.major > 0) {
+            return v.major === r.major && v.number >= r.number;
+        }
+
+        if (r.minor > 0) {
+            return v.minor === r.minor && v.patch >= r.patch;
+        }
+
+        return v.patch === r.patch;
+    }
+
+    return false;
+}

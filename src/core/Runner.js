@@ -126,7 +126,7 @@ var Common = require('./Common');
 
         if (runner.frameDeltaSnapping) {
             // snap frame delta to the nearest 1 Hz
-            frameDelta = 1000 / Math.round(1000 / frameDelta);
+            frameDelta = 1000 / runnerSnapFrequency(frameDelta);
         }
 
         // update runner values for next call
@@ -251,23 +251,7 @@ var Common = require('./Common');
         }
     };
 
-    /**
-     * Returns the mean of the given numbers.
-     * @method _mean
-     * @private
-     * @param {Number[]} values
-     * @return {Number} the mean of given values.
-     */
-    var _mean = function(values) {
-        var result = 0,
-            valuesLength = values.length;
-
-        for (var i = 0; i < valuesLength; i += 1) {
-            result += values[i];
-        }
-
-        return (result / valuesLength) || 0;
-    };
+    var _mean = runnerMean;
 
     /*
     *
@@ -451,3 +435,30 @@ var Common = require('./Common');
      */
 
 })();
+
+/**
+ * Returns the mean of the given numbers.
+ * @method _mean
+ * @private
+ * @param {readonly number[]} values
+ * @return {number} the mean of given values.
+ */
+function runnerMean(values) {
+    var sum = 0,
+        valuesLength = values.length;
+
+    for (var i = 0; i < valuesLength; i += 1) {
+        sum += values[i];
+    }
+
+    return (sum / valuesLength) || 0;
+}
+
+/**
+ * Returns the whole number of frames per second that is nearest to a frame delta in milliseconds.
+ * @param {number} frameDelta
+ * @return {number}
+ */
+function runnerSnapFrequency(frameDelta) {
+    return Math.round(1000 / frameDelta);
+}

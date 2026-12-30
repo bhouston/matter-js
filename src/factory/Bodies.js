@@ -125,11 +125,8 @@ var Vector = require('../geometry/Vector');
         
         // approximate circles with polygons until true circles implemented in SAT
         maxSides = maxSides || 25;
-        var sides = Math.ceil(Math.max(10, Math.min(maxSides, radius)));
-
         // optimisation: always use even number of sides (half the number of unique axes)
-        if (sides % 2 === 1)
-            sides += 1;
+        var sides = bodiesEvenSides(Math.ceil(Math.max(10, Math.min(maxSides, radius))));
 
         return Bodies.polygon(x, y, sides, radius, Common.extend({}, circle, options));
     };
@@ -361,3 +358,15 @@ var Vector = require('../geometry/Vector');
     };
 
 })();
+
+/**
+ * Returns the number of sides, or one more if it is odd.
+ * @param {int} sides
+ * @return {int}
+ */
+function bodiesEvenSides(sides) {
+    if (sides % 2 === 1)
+        sides += 1;
+
+    return sides;
+}
