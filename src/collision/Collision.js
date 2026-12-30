@@ -413,6 +413,7 @@ function collisionIntervalOverlap(minA, maxA, minB, maxB) {
  * @requires vertices.length > 0
  * @ensures 0 <= result && result < vertices.length
  * @ensures implies(vertices.length === 1, result === 0)
+ * @ensures implies(vertices.length === 2, (result === 1) === (normalX * (positionX - vertices[1].x) + normalY * (positionY - vertices[1].y) < normalX * (positionX - vertices[0].x) + normalY * (positionY - vertices[0].y)))
  */
 function collisionNearestVertex(vertices, normalX, normalY, positionX, positionY) {
     var nearest = 0,
@@ -421,6 +422,8 @@ function collisionNearestVertex(vertices, normalX, normalY, positionX, positionY
     // find deepest vertex relative to the axis
     /**
      * @invariant 0 <= nearest && nearest < j && j <= vertices.length
+     * @invariant implies(j === 1, Object.is(nearestDistance, normalX * (positionX - vertices[0].x) + normalY * (positionY - vertices[0].y)))
+     * @invariant implies(vertices.length === 2 && j === 2, (nearest === 1) === (normalX * (positionX - vertices[1].x) + normalY * (positionY - vertices[1].y) < normalX * (positionX - vertices[0].x) + normalY * (positionY - vertices[0].y)))
      */
     for (var j = 1; j < vertices.length; j += 1) {
         var distance = normalX * (positionX - vertices[j].x) + normalY * (positionY - vertices[j].y);

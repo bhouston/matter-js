@@ -392,12 +392,19 @@ var Common = require('../core/Common');
  * @return {number} The area
  * @ensures implies(signed !== true, result >= 0 || Number.isNaN(result))
  * @ensures implies(vertices.length === 0, result === 0)
+ * @ensures implies(vertices.length === 3 && signed === true, Object.is(result, (0 + (vertices[2].x - vertices[0].x) * (vertices[2].y + vertices[0].y) + (vertices[0].x - vertices[1].x) * (vertices[0].y + vertices[1].y) + (vertices[1].x - vertices[2].x) * (vertices[1].y + vertices[2].y)) / 2))
+ * @ensures implies(vertices.length === 3 && signed !== true, Object.is(result, Math.abs(0 + (vertices[2].x - vertices[0].x) * (vertices[2].y + vertices[0].y) + (vertices[0].x - vertices[1].x) * (vertices[0].y + vertices[1].y) + (vertices[1].x - vertices[2].x) * (vertices[1].y + vertices[2].y)) / 2))
  */
 function verticesArea(vertices, signed) {
     var area = 0,
         j = vertices.length - 1;
 
-    /** @invariant 0 <= i && i <= vertices.length && j === (i === 0 ? vertices.length - 1 : i - 1) && implies(i === 0, area === 0) */
+    /**
+     * @invariant 0 <= i && i <= vertices.length && j === (i === 0 ? vertices.length - 1 : i - 1) && implies(i === 0, Object.is(area, 0))
+     * @invariant implies(vertices.length === 3 && i === 1, Object.is(area, 0 + (vertices[2].x - vertices[0].x) * (vertices[2].y + vertices[0].y)))
+     * @invariant implies(vertices.length === 3 && i === 2, Object.is(area, 0 + (vertices[2].x - vertices[0].x) * (vertices[2].y + vertices[0].y) + (vertices[0].x - vertices[1].x) * (vertices[0].y + vertices[1].y)))
+     * @invariant implies(vertices.length === 3 && i === 3, Object.is(area, 0 + (vertices[2].x - vertices[0].x) * (vertices[2].y + vertices[0].y) + (vertices[0].x - vertices[1].x) * (vertices[0].y + vertices[1].y) + (vertices[1].x - vertices[2].x) * (vertices[1].y + vertices[2].y)))
+     */
     for (var i = 0; i < vertices.length; i++) {
         area += (vertices[j].x - vertices[i].x) * (vertices[j].y + vertices[i].y);
         j = i;
