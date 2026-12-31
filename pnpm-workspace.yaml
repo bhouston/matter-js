@@ -13,5 +13,3 @@ minimumReleaseAgeExclude:
   - '@verifyscript/*'
   - '@clidoc/*'
   - yargs-file-commands
-# pnpm 13 turns this on, which does not match the lockfile
-addMissingPeerTypes: false
