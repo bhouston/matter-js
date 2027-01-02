@@ -1,4 +1,5 @@
 module.exports = {
+  modular: true,
   files: [
     'src/body/Body.js',
     'src/collision/Collision.js',
